@@ -105,3 +105,79 @@ td.hot {
 .lock .lock-art {
   display: none !important;
 }
+
+/* ---------- Geen oranje en geen blauw-paarse accenten ----------
+   Eén blauw (#3d8be8) voor structuur; tellers, labels en toetsen neutraal grijs. */
+
+:root {
+  --orange: currentColor;
+  --m-orange: #ffffff;
+  --m-band: #3d8be8;
+  --m-blue-dark: #3d8be8;
+  --blue-2: #3d8be8;
+  --lesson-line: #3d8be8;
+  --m-grey-pill: #6b7480;
+  --g-blue-deep: #3d8be8;
+}
+
+.wordmark .dot,
+.page-title .dot,
+.menu .logo .wordmark .dot,
+.topbar .wordmark .dot {
+  color: inherit;
+}
+
+.ab-btn .badge,
+.nav-item .count {
+  background: #ffffff;
+  color: #3d8be8;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.hw-pill,
+.hw-pill.toets,
+.todo-tag,
+.pill,
+.pill.green,
+.pill.orange,
+.pill.solid,
+.week-pill {
+  background: #eceff3;
+  color: #3a414b;
+  border: 0;
+}
+
+.flag,
+.flag.hw,
+.flag.toets,
+.flag.abs,
+.flag.ok {
+  background: #fff;
+  border-color: #8a939e;
+  color: #4a525c;
+}
+
+.ev .nr,
+.ev.sel {
+  background: #3d8be8 !important;
+}
+
+.ev.sel .nr {
+  color: #3d8be8 !important;
+}
+
+.grade-tile,
+.todo-count {
+  background: #3d8be8;
+}
+
+.pop-alert {
+  background: #f3f5f8;
+  border-color: #c9ced6;
+  color: #3a414b;
+}
+
+.pop-alert svg {
+  color: #6b7480;
+}
