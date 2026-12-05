@@ -90,7 +90,7 @@ export default function Todo() {
               if (e.key === 'Enter' && newList.trim()) {
                 const id = uid();
                 update((dd) => {
-                  dd.taskLists.push({ id, name: newList.trim(), color: ['#1f97f9', '#f5821f', '#7c5cff', '#2ea043', '#e0569b'][dd.taskLists.length % 5] });
+                  dd.taskLists.push({ id, name: newList.trim(), color: ['#3a86ee', '#2a63b8', '#5ea6f6', '#1d4f9a', '#7fb4f5'][dd.taskLists.length % 5] });
                 });
                 setNewList('');
                 setSel(id);
@@ -173,7 +173,7 @@ export default function Todo() {
                 aria-label="Deadline"
               />
               <button className="btn sm icon ghost" title="Mijn dag" onClick={() => mod(x.id, (y) => { y.myDay = y.myDay === t ? undefined : t; })}>
-                <Sun size={15} color={x.myDay === t ? 'var(--orange)' : undefined} />
+                <Sun size={15} color={x.myDay === t ? 'var(--g-blue)' : undefined} />
               </button>
               <button className="btn sm icon ghost" title="AI: opsplitsen" onClick={() => split(x)}>
                 <Scissors size={15} />

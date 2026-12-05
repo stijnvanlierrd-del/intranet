@@ -9,6 +9,7 @@ import '@fontsource/nunito/800.css';
 import './styles.css';
 import './cijfers.css';
 import './magister.css';
+import './glass.css';
 import App from './App';
 
 createRoot(document.getElementById('root') as HTMLElement).render(

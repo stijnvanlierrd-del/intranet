@@ -54,9 +54,23 @@ export function getSession(): Session | null {
   return session;
 }
 
+const OLD_ACCENTS: Record<string, string> = {
+  '#1f97f9': '#3a86ee',
+  '#f5821f': '#2a63b8',
+  '#2ea043': '#5ea6f6',
+  '#7c5cff': '#1d4f9a',
+  '#e0569b': '#7fb4f5',
+  '#13a3b8': '#3a86ee',
+};
+
+function calmColors(d: VaultData): VaultData {
+  const fix = <T extends { color: string }>(xs: T[]) => xs.map((x) => (OLD_ACCENTS[x.color.toLowerCase()] ? { ...x, color: OLD_ACCENTS[x.color.toLowerCase()] } : x));
+  return { ...d, calendars: fix(d.calendars ?? []), taskLists: fix(d.taskLists ?? []) };
+}
+
 export function openSession(s: Session, d: VaultData, openedFrom: string) {
   session = s;
-  data = d;
+  data = calmColors(d);
   sync = { saving: false, openedFrom };
   emit();
 }

@@ -49,7 +49,7 @@ export default function SearchAsk() {
         <div className="cmd-body">
           {q.trim() && (
             <button className="cmd-item" onClick={ask}>
-              <Bot size={16} color="#5b4bd6" /> <span>Vraag aan AI: “{q}”</span>
+              <Bot size={16} color="var(--g-blue-deep)" /> <span>Vraag aan AI: “{q}”</span>
             </button>
           )}
           {showAnswer && (
@@ -79,7 +79,7 @@ export default function SearchAsk() {
             <div style={{ padding: 8 }}>
               {['Wanneer is mijn volgende toets?', 'Wat heb ik morgen?', 'Gemiddelde wiskunde', 'Hoeveel heb ik uitgegeven?', 'Welke deadlines heb ik?'].map((s) => (
                 <button key={s} className="cmd-item" onClick={() => { setQ(s); setAsked(answer(s, d, true)); }}>
-                  <Bot size={14} color="#5b4bd6" /> {s}
+                  <Bot size={14} color="var(--g-blue-deep)" /> {s}
                 </button>
               ))}
             </div>

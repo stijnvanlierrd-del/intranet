@@ -70,7 +70,7 @@ export default function QuickAdd() {
           {text.trim() ? (
             <div style={{ padding: 8 }}>
               <div className="row" style={{ marginBottom: 12 }}>
-                <Sparkles size={15} color="#5b4bd6" />
+                <Sparkles size={15} color="var(--g-blue-deep)" />
                 <span className="small muted">Herkend als</span>
                 {KINDS.map((k) => (
                   <button key={k} className={`pill ${parsed.kind === k ? 'solid' : 'gray'}`} style={{ border: 0 }} onClick={() => setKind(k)}>
@@ -99,7 +99,7 @@ export default function QuickAdd() {
               <div className="small muted" style={{ padding: '4px 12px 8px' }}>Voorbeelden</div>
               {examples.map((ex) => (
                 <button key={ex} className="cmd-item" onClick={() => setText(ex)}>
-                  <Sparkles size={14} color="#5b4bd6" /> {ex}
+                  <Sparkles size={14} color="var(--g-blue-deep)" /> {ex}
                 </button>
               ))}
             </div>

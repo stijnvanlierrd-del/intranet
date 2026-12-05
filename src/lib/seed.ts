@@ -7,13 +7,13 @@ export const SUBJECTS = [
 ];
 
 export const SUBJECT_COLORS: Record<string, string> = {
-  Nederlands: '#1f97f9', Engels: '#7c5cff', Frans: '#e0569b', Duits: '#f5821f', Latijn: '#0fa58c', Grieks: '#13a3b8',
-  Wiskunde: '#2f6bdc', Natuurkunde: '#ad46d6', Scheikunde: '#e6463c', Biologie: '#2ea043', Economie: '#d99a00',
+  Nederlands: '#3a86ee', Engels: '#1d4f9a', Frans: '#e0569b', Duits: '#2a63b8', Latijn: '#0fa58c', Grieks: '#13a3b8',
+  Wiskunde: '#2f6bdc', Natuurkunde: '#ad46d6', Scheikunde: '#e6463c', Biologie: '#5ea6f6', Economie: '#d99a00',
   Geschiedenis: '#9a6b3f', Aardrijkskunde: '#3b9e9e', 'Beeldende vorming': '#d64a8a', 'Onderzoekend leren': '#5d7fa3', Mentorles: '#6b7a99',
 };
 
 export function subjectColor(s: string): string {
-  return SUBJECT_COLORS[s] ?? '#1f97f9';
+  return SUBJECT_COLORS[s] ?? '#3a86ee';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -115,10 +115,10 @@ export function seedVault(name: string): VaultData {
     updatedAt: new Date().toISOString(),
     settings,
     calendars: [
-      { id: 'rooster', name: 'Rooster', color: '#1f97f9', visible: true, kind: 'rooster' },
-      { id: 'eigen', name: 'Persoonlijk', color: '#f5821f', visible: true, kind: 'eigen' },
-      { id: 'planner', name: 'Schoolplanner', color: '#2ea043', visible: true, kind: 'planner' },
-      { id: 'webgen', name: 'WebGen', color: '#7c5cff', visible: true, kind: 'eigen' },
+      { id: 'rooster', name: 'Rooster', color: '#3a86ee', visible: true, kind: 'rooster' },
+      { id: 'eigen', name: 'Persoonlijk', color: '#2a63b8', visible: true, kind: 'eigen' },
+      { id: 'planner', name: 'Schoolplanner', color: '#5ea6f6', visible: true, kind: 'planner' },
+      { id: 'webgen', name: 'WebGen', color: '#1d4f9a', visible: true, kind: 'eigen' },
     ],
     appointments: [
       ...roster(settings),
@@ -139,9 +139,9 @@ export function seedVault(name: string): VaultData {
       { id: 'p4', name: 'Ouder', role: 'ouder' },
     ],
     taskLists: [
-      { id: 'taken', name: 'Taken', color: '#1f97f9' },
-      { id: 'thuis', name: 'Thuis', color: '#f5821f' },
-      { id: 'webgen', name: 'WebGen', color: '#7c5cff' },
+      { id: 'taken', name: 'Taken', color: '#3a86ee' },
+      { id: 'thuis', name: 'Thuis', color: '#2a63b8' },
+      { id: 'webgen', name: 'WebGen', color: '#1d4f9a' },
     ],
     tasks: [
       { id: 't1', listId: 'taken', title: 'Boeken voor Frans terugbrengen', done: false, star: true, deadline: addDays(t, 1), createdAt: t },

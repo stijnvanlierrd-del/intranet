@@ -94,7 +94,7 @@ export default function Financien() {
           <div className="l">inkomsten</div>
         </div>
         <div className="card kpi">
-          <div className="v" style={{ color: 'var(--red)' }}>{euro(out)}</div>
+          <div className="v" style={{ color: 'var(--g-ink)' }}>{euro(out)}</div>
           <div className="l">uitgaven</div>
         </div>
         <div className="card kpi">
@@ -112,16 +112,16 @@ export default function Financien() {
             {series.map((s) => (
               <div key={s.m} className="bar-group">
                 <div className="pair">
-                  <div className="bar" style={{ height: `${(s.in / max) * 100}%`, background: 'linear-gradient(180deg,#4cc27f,#1f9d55)' }} title={`Inkomsten ${euro(s.in)}`} />
-                  <div className="bar" style={{ height: `${(s.out / max) * 100}%`, background: 'linear-gradient(180deg,#f19a9a,#d93b3b)' }} title={`Uitgaven ${euro(s.out)}`} />
+                  <div className="bar" style={{ height: `${(s.in / max) * 100}%`, background: 'linear-gradient(180deg,#6aaef8,#2f78e0)' }} title={`Inkomsten ${euro(s.in)}`} />
+                  <div className="bar" style={{ height: `${(s.out / max) * 100}%`, background: 'linear-gradient(180deg,#d4e4f8,#9dbde6)' }} title={`Uitgaven ${euro(s.out)}`} />
                 </div>
                 <span className="lbl">{MONTHS_SHORT[Number(s.m.slice(5)) - 1]}</span>
               </div>
             ))}
           </div>
           <div className="row small muted" style={{ marginTop: 10 }}>
-            <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#1f9d55' }} /> Inkomsten</span>
-            <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#d93b3b' }} /> Uitgaven</span>
+            <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#3a86ee' }} /> Inkomsten</span>
+            <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#9dbde6' }} /> Uitgaven</span>
           </div>
         </Card>
         <Card title="Toevoegen">
@@ -192,7 +192,7 @@ export default function Financien() {
                         ))}
                       </select>
                     </td>
-                    <td className="r" style={{ color: t.kind === 'inkomst' ? 'var(--green)' : 'var(--red)', fontWeight: 600 }}>
+                    <td className="r" style={{ color: t.kind === 'inkomst' ? 'var(--g-blue-deep)' : 'var(--g-ink)', fontWeight: 600 }}>
                       {t.kind === 'inkomst' ? '+' : '−'} {euro(t.amount)}
                     </td>
                     <td>
