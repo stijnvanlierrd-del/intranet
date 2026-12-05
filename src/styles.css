@@ -318,12 +318,14 @@ h4 {
   padding: 24px;
   display: flex;
   gap: 16px;
+  font-size: 14px;
   position: relative;
   z-index: 2;
 }
 
 .lock footer a,
 .lock footer button {
+  display: block;
   font-size: 14px;
   line-height: 20px;
   color: var(--blue-text);
@@ -358,9 +360,9 @@ h4 {
   }
   .lock footer {
     padding: 24px 16px;
-    height: auto;
-    flex-wrap: wrap;
-    row-gap: 4px;
+    height: 60px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
   .podium {
     padding: 16px;

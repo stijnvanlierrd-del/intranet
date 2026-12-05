@@ -421,10 +421,26 @@ export default function LockScreen({ reason }: { reason?: string }) {
       </div>
       <footer>
         <a className="product-link" href="#/">Intranet</a>
-        <ul className="footer-links">
-          <li><span title="Draait op je eigen Mac, zonder datacenter">Groen aangedreven</span></li>
-          <li><button type="button" onClick={() => setTerms(true)}>Voorwaarden</button></li>
-        </ul>
+        <a
+          href="#/"
+          title="Draait op je eigen Mac, zonder datacenter"
+          onClick={(e) => {
+            e.preventDefault();
+            setTerms(true);
+          }}
+        >
+          Groen aangedreven
+        </a>
+        <a
+          href="#/"
+          title="Bekijk de voorwaarden"
+          onClick={(e) => {
+            e.preventDefault();
+            setTerms(true);
+          }}
+        >
+          Voorwaarden
+        </a>
       </footer>
       {terms && (
         <div className="overlay" onClick={() => setTerms(false)}>
