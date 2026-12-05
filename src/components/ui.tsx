@@ -18,7 +18,7 @@ export function go(path: string) {
   location.hash = `#/${path}`;
 }
 
-export function PageHead({ title, crumb, actions, band }: { title: string; crumb?: string; actions?: ReactNode; band?: boolean }) {
+export function PageHead({ title, crumb, actions, band, parent }: { title: string; crumb?: string; actions?: ReactNode; band?: boolean; parent?: { label: string; href: string } }) {
   useEffect(() => {
     document.title = `${title} - Intranet`;
   }, [title]);
@@ -31,6 +31,12 @@ export function PageHead({ title, crumb, actions, band }: { title: string; crumb
               <Home size={18} />
             </a>
             <ChevronRight size={16} />
+            {parent && (
+              <>
+                <a href={parent.href}>{parent.label}</a>
+                <ChevronRight size={16} />
+              </>
+            )}
             <span>{crumb || title}</span>
           </div>
         )}

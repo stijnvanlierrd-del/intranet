@@ -309,4 +309,5 @@ export interface VaultData {
   councils: Council[];
   chats: Chat[];
   magisterImportedAt?: string;
+  lessonNotes?: Record<string, string>;
 }

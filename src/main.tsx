@@ -7,6 +7,8 @@ import '@fontsource/open-sans/700.css';
 import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import './styles.css';
+import './cijfers.css';
+import './magister.css';
 import App from './App';
 
 createRoot(document.getElementById('root') as HTMLElement).render(

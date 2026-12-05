@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { BookOpen, CalendarPlus, ChevronRight, Paperclip, Pencil, Sparkles, Wand2 } from 'lucide-react';
+import { BookOpen, CalendarPlus, ChevronLeft, ChevronRight, Paperclip, Pencil } from 'lucide-react';
 import EventModal from '../components/EventModal';
 import { AiBox, Card, Empty, go, PageHead } from '../components/ui';
 import { briefing, planDay, planToSessions, Suggestion } from '../lib/ai';
 import { deadlinesOn, nextSchoolDay, Occ, occurrences, openVerantwoordingen } from '../lib/agenda';
-import { addDays, capital, DAYS_LONG, diffDays, fmtDayMonth, fmtLong, grade, relDay, shortTime, startOfWeek, today, weekday } from '../lib/dates';
+import { addDays, capital, DAYS_LONG, diffDays, fmtDayMonth, fmtDM, fmtLong, grade, relDay, shortTime, startOfWeek, today, weekday } from '../lib/dates';
 import { setUi, toast, update, useData } from '../lib/store';
 
 const TILES: [string, string][] = [
   ['rooster', 'Vandaag'],
-  ['briefing', 'Dagbriefing'],
+  ['briefing', 'Mededelingen'],
   ['cijfers', 'Laatste cijfers'],
   ['afspraken', 'Afspraken en taken'],
   ['school', 'Huiswerk en toetsen'],
@@ -23,6 +23,7 @@ export default function Vandaag() {
   const [occ, setOcc] = useState<Occ | null>(null);
   const [brief, setBrief] = useState<string | null>(null);
   const [plan, setPlan] = useState<Suggestion[] | null>(null);
+  const [weekList, setWeekList] = useState(false);
   const hidden = d.settings.hiddenTiles ?? [];
   const show = (id: string) => !hidden.includes(id);
   const day = nextSchoolDay(d, t);
@@ -32,7 +33,11 @@ export default function Vandaag() {
   const school = d.school.filter((s) => !s.done && s.date >= t && diffDays(t, s.date) <= 7).sort((a, b) => (a.date < b.date ? -1 : 1));
   const recent = [...d.grades].sort((a, b) => (a.date < b.date ? 1 : -1));
   const latest = recent[0];
-  const thisWeek = d.grades.filter((g) => g.date >= startOfWeek(t)).length;
+  const weekGrades = recent.filter((g) => g.date >= startOfWeek(t));
+  const thisWeek = weekGrades.length;
+  const cancelled = [0, 1, 2, 3, 4, 5, 6].flatMap((i) => occurrences(d, addDays(t, i), addDays(t, i)).filter((o) => o.appt.isLesson && o.cancelled));
+  const briefText = brief ?? briefing(d);
+  const notices = (briefText.trim() ? 1 : 0) + cancelled.length;
   const gradesToday = d.grades.filter((g) => g.date === t).length;
   const open = openVerantwoordingen(d);
   const deadlines = [0, 1, 2].flatMap((i) => deadlinesOn(d, addDays(t, i))).filter((x) => !x.done);
@@ -121,9 +126,9 @@ export default function Vandaag() {
         )}
         {show('briefing') && (
           <Card
-            title="Dagbriefing"
+            title={<span className={notices ? '' : 'tile-title-empty'}>Mededelingen ({notices})</span>}
             className="tile-tall"
-            bodyClass="card-body"
+            bodyClass="tile-scroll"
             foot={
               <>
                 <button className="linkbtn" onClick={() => setBrief(briefing(d))}>vernieuwen</button>
@@ -131,9 +136,22 @@ export default function Vandaag() {
               </>
             }
           >
-            <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.55 }}>{brief ?? briefing(d)}</div>
+            <ul className="notice-list">
+              {cancelled.map((o) => (
+                <li key={o.key} onClick={() => setOcc(o)}>
+                  <b>{o.appt.title} vervalt</b>
+                  <span>{relDay(o.date)} · {shortTime(o.start)} - {shortTime(o.end)}</span>
+                </li>
+              ))}
+              {briefText.trim() && (
+                <li className="static">
+                  <b>Dagbriefing</b>
+                  <span style={{ whiteSpace: 'pre-wrap' }}>{briefText}</span>
+                </li>
+              )}
+            </ul>
             {plan && (
-              <div style={{ marginTop: 14 }}>
+              <div style={{ margin: '4px 12px 12px' }}>
                 <div style={{ fontWeight: 700, marginBottom: 6 }}>Voorstel voor vandaag</div>
                 {plan.length ? (
                   <ul className="list">
@@ -162,8 +180,37 @@ export default function Vandaag() {
           </Card>
         )}
         {show('cijfers') && (
-          <Card title="Laatste cijfers" className="tile-tall" foot={<a href="#/cijfers/overzicht">periodeoverzicht</a>} bodyClass="tile-scroll">
-            {latest ? (
+          <Card
+            title={
+              weekList ? (
+                <button className="tile-back" onClick={() => setWeekList(false)}>
+                  <ChevronLeft size={22} /> Cijfers van deze week
+                </button>
+              ) : (
+                'Laatste cijfers'
+              )
+            }
+            className="tile-tall"
+            foot={<a href="#/cijfers/overzicht">periodeoverzicht</a>}
+            bodyClass="tile-scroll"
+          >
+            {weekList ? (
+              weekGrades.length ? (
+                <ul className="week-grades">
+                  {weekGrades.map((g) => (
+                    <li key={g.id} onClick={() => go('cijfers')}>
+                      <div>
+                        <b>{g.subject}</b>
+                        <span>{fmtDM(g.date)}</span>
+                      </div>
+                      <b className="v">{grade(g.value)}</b>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty-i">geen cijfers deze week</div>
+              )
+            ) : latest ? (
               <div style={{ display: 'flex', alignItems: 'stretch', padding: '8px 0 0 7px', borderBottom: '1px solid var(--m-border-2)' }}>
                 <button className="grade-tile" style={{ border: 0, marginBottom: 8 }} onClick={() => go('cijfers')}>
                   <div>
@@ -173,7 +220,7 @@ export default function Vandaag() {
                 </button>
                 <div className="grade-side" style={{ flex: 1, minWidth: 0 }}>
                   <div className="muted-i">{gradesToday} vandaag</div>
-                  <button onClick={() => go('cijfers')} style={{ borderBottom: 0 }}>
+                  <button onClick={() => setWeekList(true)} style={{ borderBottom: 0 }}>
                     <span style={{ flex: 1 }}>{thisWeek} deze week</span>
                     <span style={{ fontSize: 11 }}>▶</span>
                   </button>

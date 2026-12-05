@@ -2767,7 +2767,8 @@ table.t th {
 }
 
 .hw-pill.toets {
-  background: var(--m-orange);
+  background: #f4a259;
+  color: #2a2118;
 }
 
 .grade-tile {
@@ -3055,17 +3056,23 @@ table.t th {
 }
 
 .flag {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   background: #fff;
   border: 2px solid var(--m-band);
   color: var(--m-band);
 }
 
-.flag.toets {
-  background: var(--m-orange);
-  border-color: var(--m-orange);
+.flag.hw {
+  background: var(--m-band);
+  border-color: var(--m-band);
   color: #fff;
+}
+
+.flag.toets {
+  background: #f4a259;
+  border-color: #f4a259;
+  color: #2a2118;
 }
 
 .flag.abs {

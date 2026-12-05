@@ -6,6 +6,7 @@ import { fmtDM, iso, uid } from '../lib/dates';
 import { DEFAULT_SETTINGS, SUBJECTS } from '../lib/seed';
 import { getSession, lock, persistNow, setSessionHeader, setSessionStick, toast, update, useData, useSync } from '../lib/store';
 import { ABS_TYPES, AbsType, PersonRole, Settings, VaultData } from '../lib/types';
+import { forgetRemembered, loadRemembered, rememberPreference, saveRemembered, setRememberPreference } from '../lib/remember';
 import { canPickFolders, changePassword, DirHandle, getDir, isLocalhost, pickFolder, readStickFromDir, readVaultFile, registerPasskey, setDir, stickKeyFile, VaultFile, writeStickToDir } from '../lib/vault';
 
 type Tab = 'algemeen' | 'rooster' | 'personen' | 'beveiliging' | 'gegevens' | 'sneltoetsen';
@@ -194,6 +195,10 @@ function Beveiliging() {
   const [dirs, setDirs] = useState<{ stick?: string; icloud?: string }>({});
   const [pw, setPw] = useState({ a: '', b: '' });
   const [busy, setBusy] = useState(false);
+  const [remembered, setRemembered] = useState<boolean | null>(null);
+  useEffect(() => {
+    void loadRemembered().then((r) => setRemembered(!!r?.password));
+  }, []);
 
   const refresh = async () => {
     const [st, ic] = await Promise.all([getDir('stickDir'), getDir('icloudDir')]);
@@ -256,6 +261,7 @@ function Beveiliging() {
     setBusy(true);
     try {
       setSessionHeader(await changePassword(h, s.unlocked, s.stick, pw.a));
+      if (rememberPreference() && remembered) await saveRemembered(h.name, pw.a);
       setPw({ a: '', b: '' });
       toast('Wachtwoord gewijzigd.');
     } catch {
@@ -306,7 +312,27 @@ function Beveiliging() {
       </Card>
       <Card title="Ontgrendelen">
         <ul className="list">
+          <li><KeyRound size={16} /> <span style={{ flex: 1 }}>Gebruikersnaam + wachtwoord</span> <span className={`pill ${h.wraps.pwUser ? 'green' : 'gray'}`}>{h.wraps.pwUser ? 'aan' : 'na volgende keer inloggen'}</span></li>
           <li><KeyRound size={16} /> <span style={{ flex: 1 }}>Stick + wachtwoord</span> <span className="pill green">aan</span></li>
+          <li>
+            <UserPlus size={16} /> <span style={{ flex: 1 }}>Gebruikersnaam en wachtwoord onthouden op deze Mac</span>
+            {remembered ? (
+              <button
+                className="btn sm"
+                onClick={() => {
+                  void forgetRemembered().then(() => {
+                    setRememberPreference(false);
+                    setRemembered(false);
+                    toast('Opgeslagen inloggegevens vergeten.');
+                  });
+                }}
+              >
+                Vergeten
+              </button>
+            ) : (
+              <span className="pill gray">uit</span>
+            )}
+          </li>
           <li><Fingerprint size={16} /> <span style={{ flex: 1 }}>Stick + passkey</span> <span className={`pill ${h.wraps.passkeyStick ? 'green' : 'gray'}`}>{h.wraps.passkeyStick ? 'aan' : 'uit'}</span></li>
           <li><Fingerprint size={16} /> <span style={{ flex: 1 }}>Alleen passkey (alleen op localhost)</span> <span className={`pill ${h.wraps.passkeyOnly ? 'green' : 'gray'}`}>{h.wraps.passkeyOnly ? 'aan' : 'uit'}</span></li>
         </ul>

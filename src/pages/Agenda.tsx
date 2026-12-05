@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Link2, Maximize2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, User, UserX, Users, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, User, UserX, Users, X } from 'lucide-react';
 import EventModal, { VerantwoordForm } from '../components/EventModal';
 import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
 import { deadlinesOn, Occ, occurrences, openVerantwoordingen } from '../lib/agenda';
-import { addDays, DAYS_SHORT, fmtLong, fromMin, isoWeek, MONTHS, nowTime, parseIso, shortTime, startOfWeek, toMin, today, uid, weekday } from '../lib/dates';
+import { addDays, capital, DAYS_SHORT, fmtLong, fromMin, isoWeek, MONTHS, nowTime, parseIso, shortTime, startOfWeek, toMin, today, uid, weekday } from '../lib/dates';
 import { fetchIcs, parseIcs } from '../lib/ics';
 import { toast, update, useData } from '../lib/store';
 import { Settings } from '../lib/types';
+import LesDetails from './LesDetails';
 
 type View = Settings['agendaView'];
 const PX = 66.5 / 60;
@@ -253,6 +254,7 @@ function Verantwoorden() {
 export default function Agenda() {
   const route = useRoute();
   if (route[1] === 'verantwoorden') return <Verantwoorden />;
+  if (route[1] === 'les' && route[2]) return <LesDetails occKey={decodeURIComponent(route[2])} />;
   return <AgendaMain />;
 }
 
@@ -265,6 +267,8 @@ function AgendaMain() {
   const [pop, setPop] = useState<{ occ: Occ; rect: DOMRect } | null>(null);
   const [newAt, setNewAt] = useState<{ date: string; start?: string; end?: string } | null>(null);
   const [cals, setCals] = useState(false);
+  const [side, setSide] = useState(() => localStorage.getItem('intranet.agendaSide') === 'open');
+  const [allDayOpen, setAllDayOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const open = openVerantwoordingen(d).length;
 
@@ -342,9 +346,34 @@ function AgendaMain() {
           </>
         }
       />
-      <button className="cal-tab" onClick={() => setCals(true)} title="Agenda's tonen en koppelen" aria-label="Agenda's">
-        <CalendarDays size={14} />
+      <div className={`agenda-wrap ${side ? 'side-open' : ''}`}>
+      <button
+        className="cal-tab"
+        onClick={() => {
+          localStorage.setItem('intranet.agendaSide', side ? 'dicht' : 'open');
+          setSide(!side);
+        }}
+        title={side ? 'Maandkalender inklappen' : 'Maandkalender uitklappen'}
+        aria-label={side ? 'Maandkalender inklappen' : 'Maandkalender uitklappen'}
+        aria-expanded={side}
+      >
+        {side ? <ChevronLeft size={14} /> : <CalendarDays size={14} />}
       </button>
+      {side && (
+        <aside className="agenda-side">
+          <MiniMonth
+            selected={days}
+            onPick={(day) => {
+              setCursor(day);
+              if (view === 'maand') setView('schoolweek');
+            }}
+          />
+          <button className="linkbtn side-link" onClick={() => setCals(true)}>
+            <Settings2 size={14} /> Agenda's tonen en koppelen
+          </button>
+        </aside>
+      )}
+      <div className="agenda-main">
       <div className="cal-toolbar">
         <button className="m-today" onClick={() => setCursor(t)}>Vandaag</button>
         <button className="m-arrow" onClick={() => step(-1)} aria-label="Vorige">
@@ -362,6 +391,9 @@ function AgendaMain() {
           <option value="week">Week</option>
           <option value="maand">Maand</option>
         </select>
+        <button className="m-gear" onClick={() => setCals(true)} title="Agenda's tonen en koppelen" aria-label="Agenda-instellingen">
+          <Settings2 size={18} />
+        </button>
       </div>
       {view === 'maand' ? (
         <MonthView cursor={cursor} onPick={(day) => { setCursor(day); setView('dag'); }} />
@@ -377,17 +409,30 @@ function AgendaMain() {
                   </div>
                 ))}
               </div>
-              <div className="cal-allday" style={{ gridTemplateColumns: cols }}>
-                <div style={{ borderLeft: 0 }} />
-                {days.map((day) => (
-                  <div key={day}>
-                    {deadlinesOn(d, day).map((x) => (
-                      <span key={x.id} className={`deadline-chip ${x.done ? 'done' : ''}`} title={x.label}>
-                        {x.kind === 'toets' ? '📝' : x.kind === 'huiswerk' ? '📘' : x.kind === 'project' ? '💼' : '✓'} {x.label}
-                      </span>
-                    ))}
-                  </div>
-                ))}
+              <div className={`cal-allday ${allDayOpen ? 'open' : ''}`} style={{ gridTemplateColumns: cols }}>
+                <div style={{ borderLeft: 0 }} className="allday-toggle">
+                  <button onClick={() => setAllDayOpen(!allDayOpen)} aria-label={allDayOpen ? 'Deadlines inklappen' : 'Deadlines uitklappen'}>
+                    {allDayOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                </div>
+                {days.map((day) => {
+                  const dl = deadlinesOn(d, day);
+                  return (
+                    <div key={day}>
+                      {allDayOpen || dl.length <= 1 ? (
+                        dl.map((x) => (
+                          <span key={x.id} className={`deadline-chip ${x.done ? 'done' : ''}`} title={x.label}>
+                            {x.label}
+                          </span>
+                        ))
+                      ) : (
+                        <button className="deadline-chip more" onClick={() => setAllDayOpen(true)}>
+                          +{dl.length} deadlines <ChevronDown size={12} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               <div className="cal-scroll" ref={scroller}>
                 <div className="cal-body" style={{ gridTemplateColumns: cols, height }}>
@@ -420,6 +465,7 @@ function AgendaMain() {
                           <div key={b.start} className="cal-break" style={{ top: (toMin(b.start) - startMin) * PX, height: (toMin(b.end) - toMin(b.start)) * PX }} title={b.label} />
                         ))}
                         {day === t && nowM >= startMin && nowM <= endMin && <div className="cal-now" style={{ top: (nowM - startMin) * PX }} />}
+                        {day === days[0] && days.includes(t) && nowM >= startMin && nowM <= endMin && <span className="cal-now-label" style={{ top: (nowM - startMin) * PX }}>{fromMin(nowM)}</span>}
                         {evs.map((o) => {
                           const l = lay.get(o.key) ?? { col: 0, cols: 1 };
                           const color = o.appt.isLesson ? 'var(--lesson-line)' : o.cal?.color ?? 'var(--blue)';
@@ -465,7 +511,7 @@ function AgendaMain() {
                                 )}
                                 {hw.length > 0 && (
                                   <span className={`flag ${hw.some((x) => x.kind === 'toets') ? 'toets' : 'hw'}`} title={hw.map((x) => x.title).join(', ')}>
-                                    <NotebookText size={12} />
+                                    {hw.some((x) => x.kind === 'toets') ? <FileCheck size={12} strokeWidth={2.4} /> : <NotebookText size={12} strokeWidth={2.4} />}
                                   </span>
                                 )}
                               </span>
@@ -481,7 +527,9 @@ function AgendaMain() {
           </div>
         </div>
       )}
-      {pop && <LessonPopover occ={pop.occ} rect={pop.rect} onClose={() => setPop(null)} onExpand={() => { setOcc(pop.occ); setPop(null); }} />}
+      </div>
+      </div>
+      {pop && <LessonPopover occ={pop.occ} rect={pop.rect} onClose={() => setPop(null)} onExpand={() => { const k = pop.occ; setPop(null); if (k.appt.isLesson) go(`agenda/les/${encodeURIComponent(k.key)}`); else setOcc(k); }} />}
       {occ && <EventModal occ={occ} onClose={() => setOcc(null)} />}
       {newAt && <EventModal newAt={newAt} onClose={() => setNewAt(null)} />}
       {cals && <Calendars onClose={() => setCals(false)} />}
@@ -556,7 +604,7 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
                 <NotebookText size={22} />
                 <button className="pop-task" onClick={() => go('school')}>
                   <span>
-                    <span className={`hw-pill ${x.kind === 'toets' ? 'toets' : ''}`}><NotebookText size={12} /> {x.kind === 'toets' ? 'Toets' : 'Huiswerk'}</span>
+                    <span className={`hw-pill ${x.kind === 'toets' ? 'toets' : ''}`}>{x.kind === 'toets' ? <FileCheck size={12} /> : <NotebookText size={12} />} {x.kind === 'toets' ? 'Toets' : 'Huiswerk'}</span>
                     <span className="pop-task-t">{x.title}</span>
                   </span>
                   <ChevronRight size={20} />
@@ -604,6 +652,47 @@ function MonthView({ cursor, onPick }: { cursor: string; onPick: (d: string) => 
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+function MiniMonth({ selected, onPick }: { selected: string[]; onPick: (d: string) => void }) {
+  const [month, setMonth] = useState(() => (selected[0] ?? today()).slice(0, 7));
+  const first = `${month}-01`;
+  const start = startOfWeek(first);
+  const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  const dt = parseIso(first);
+  const t = today();
+  const move = (dir: number) => {
+    const n = new Date(dt.getFullYear(), dt.getMonth() + dir, 1);
+    setMonth(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`);
+  };
+  const rows = Array.from({ length: 6 }, (_, r) => cells.slice(r * 7, r * 7 + 7)).filter((row) => row.some((c) => c.slice(0, 7) === month));
+  return (
+    <div className="mini-month">
+      <div className="mm-head">
+        <button onClick={() => move(-1)} aria-label="Vorige maand"><ChevronLeft size={18} /></button>
+        <button className="mm-title" onClick={() => { setMonth(t.slice(0, 7)); onPick(t); }} title="Naar vandaag">
+          {capital(MONTHS[dt.getMonth()])} {dt.getFullYear()}
+        </button>
+        <button onClick={() => move(1)} aria-label="Volgende maand"><ChevronRight size={18} /></button>
+      </div>
+      <div className="mm-grid">
+        {['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'].map((x) => (
+          <span key={x} className="mm-dow">{x}</span>
+        ))}
+        {rows.map((row) =>
+          row.map((c) => (
+            <button
+              key={c}
+              className={`mm-day ${c.slice(0, 7) !== month ? 'out' : ''} ${selected.includes(c) ? 'in-week' : ''} ${c === t ? 'today' : ''}`}
+              onClick={() => onPick(c)}
+            >
+              {parseIso(c).getDate()}
+            </button>
+          )),
+        )}
       </div>
     </div>
   );

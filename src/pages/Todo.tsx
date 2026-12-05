@@ -65,7 +65,12 @@ export default function Todo() {
 
   return (
     <>
-      <PageHead title="To-do's" crumb="To-do's" />
+      <PageHead
+        title={sel === 'mijndag' ? "Mijn To Do's voor vandaag" : title_}
+        crumb={sel === 'mijndag' ? 'Vandaag' : title_}
+        parent={{ label: 'To Do', href: '#/todo' }}
+        band
+      />
       <div className="split">
         <Card bodyClass="card-body side-list">
           {smart.map(([id, label, icon, f]) => (
@@ -94,8 +99,12 @@ export default function Todo() {
           </div>
         </Card>
         <Card
-          title={title_}
-          sub={sel === 'mijndag' ? new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }) : undefined}
+          title={
+            <span className="todo-title">
+              {sel === 'mijndag' ? "To Do's voor vandaag" : title_} <span className="todo-count">{openTasks.length}</span>
+            </span>
+          }
+          className="todo-card"
           actions={
             <>
               {doneTasks.length > 0 && (
@@ -129,12 +138,6 @@ export default function Todo() {
             </>
           }
         >
-          <div className="row" style={{ flexWrap: 'nowrap', marginBottom: 14 }}>
-            <input className="input" placeholder="Taak toevoegen" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-            <button className="btn primary" onClick={add}>
-              <Plus size={16} /> Toevoegen
-            </button>
-          </div>
           {openTasks.map((x) => (
             <div key={x.id} className="task">
               <button className="circle" aria-label="Afvinken" onClick={() => mod(x.id, (y) => { y.done = true; y.doneAt = t; })} />
@@ -155,7 +158,7 @@ export default function Todo() {
                   <div onDoubleClick={() => setEditing(x.id)} style={{ cursor: 'text' }}>{x.title}</div>
                 )}
                 <div className="sub row" style={{ gap: 8 }}>
-                  {sel.length > 10 || smartDef ? <span>{d.taskLists.find((l) => l.id === x.listId)?.name}</span> : null}
+                  <span className="todo-tag">{d.taskLists.find((l) => l.id === x.listId)?.name ?? 'Taak'}</span>
                   {x.myDay === t && <span>☀︎ Mijn dag</span>}
                   {x.deadline && <span style={{ color: x.deadline < t ? 'var(--red)' : undefined }}>Deadline {relDay(x.deadline)}</span>}
                   {x.parentId && <span>deeltaak</span>}
@@ -189,23 +192,43 @@ export default function Todo() {
               </button>
             </div>
           ))}
-          {!openTasks.length && <Empty text="Geen open taken hier." />}
-          {doneTasks.length > 0 && (
-            <div style={{ marginTop: 14 }}>
-              <button className="btn sm ghost" onClick={() => setShowDone(!showDone)}>
-                <Check size={14} /> Voltooid ({doneTasks.length})
-              </button>
-              {showDone &&
-                doneTasks.map((x) => (
-                  <div key={x.id} className="task done" style={{ marginTop: 8 }}>
-                    <button className="circle on" aria-label="Terugzetten" onClick={() => mod(x.id, (y) => { y.done = false; })}>
-                      <Check size={13} />
-                    </button>
-                    <div className="tt">{x.title}</div>
+          {!openTasks.length && !(sel === 'mijndag' && doneTasks.length) && <Empty text="Geen open To Do's hier." />}
+          {sel === 'mijndag'
+            ? doneTasks.map((x) => (
+                <div key={x.id} className="task done">
+                  <button className="circle on" aria-label="Terugzetten" onClick={() => mod(x.id, (y) => { y.done = false; })}>
+                    <Check size={13} />
+                  </button>
+                  <div className="tt">
+                    <div>{x.title}</div>
+                    <div className="sub row" style={{ gap: 8 }}>
+                      <span className="todo-tag">{d.taskLists.find((l) => l.id === x.listId)?.name ?? 'Taak'}</span>
+                    </div>
                   </div>
-                ))}
-            </div>
-          )}
+                </div>
+              ))
+            : doneTasks.length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <button className="btn sm ghost" onClick={() => setShowDone(!showDone)}>
+                    <Check size={14} /> Voltooid ({doneTasks.length})
+                  </button>
+                  {showDone &&
+                    doneTasks.map((x) => (
+                      <div key={x.id} className="task done" style={{ marginTop: 8 }}>
+                        <button className="circle on" aria-label="Terugzetten" onClick={() => mod(x.id, (y) => { y.done = false; })}>
+                          <Check size={13} />
+                        </button>
+                        <div className="tt">{x.title}</div>
+                      </div>
+                    ))}
+                </div>
+              )}
+          <div className="todo-add">
+            <input className="input" placeholder="Nieuwe To Do" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label="Nieuwe To Do" />
+            <button className="btn primary" onClick={add}>
+              <Plus size={16} /> To Do's toevoegen
+            </button>
+          </div>
           <p className="small muted" style={{ marginTop: 14 }}>
             <Sparkles size={12} /> Dubbelklik om een taak te hernoemen. Met de schaar splitst de AI een grote taak op in kleinere.
           </p>

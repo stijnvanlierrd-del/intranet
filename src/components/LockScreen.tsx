@@ -12,6 +12,7 @@ import {
 } from '../lib/vault';
 import { sealJson } from '../lib/crypto';
 import { download } from './ui';
+import { forgetRemembered, loadRemembered, rememberPreference, saveRemembered, setRememberPreference } from '../lib/remember';
 
 type Step = 'name' | 'password' | 'stick' | 'unlock';
 
@@ -81,6 +82,26 @@ export default function LockScreen({ reason }: { reason?: string }) {
   const restoreRef = useRef<HTMLInputElement>(null);
   const [terms, setTerms] = useState(false);
   const [icloudSet, setIcloudSet] = useState(false);
+  const [remember, setRemember] = useState(() => rememberPreference());
+
+  useEffect(() => {
+    if (step !== 'unlock') return;
+    let alive = true;
+    void loadRemembered().then((r) => {
+      if (!alive || !r) return;
+      setName((v) => v || r.name);
+      setPw((v) => v || r.password);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [step]);
+
+  const keepLogin = async (user: string, password: string) => {
+    setRememberPreference(remember);
+    if (remember) await saveRemembered(user.trim(), password);
+    else await forgetRemembered();
+  };
 
   useEffect(() => {
     document.title = header ? 'Ontgrendelen - Intranet' : 'Aanmelden';
@@ -210,6 +231,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
       setBusy(true);
       saveHeader(created.header);
       const data = seedVault(created.header.name);
+      await keepLogin(created.header.name, pw);
       openSession({ header: created.header, unlocked: created.unlocked, stick: created.stick }, data, 'nieuw');
       const payload = await sealJson(created.unlocked.key, data);
       await saveVaultFile('local', { header: created.header, payload, updatedAt: data.updatedAt });
@@ -226,9 +248,11 @@ export default function LockScreen({ reason }: { reason?: string }) {
         const unlocked = await unlockWithPassword(header, pw, stick);
         const h = header.wraps.pwUser ? header : await addUserWrap(header, unlocked, pw);
         if (h !== header) saveHeader(h);
+        await keepLogin(name, pw);
         await openVault(h, unlocked, stick);
       } else {
         const unlocked = await unlockWithUser(header, name, pw);
+        await keepLogin(name, pw);
         await openVault(header, unlocked, null);
       }
     } catch (err) {
@@ -311,16 +335,16 @@ export default function LockScreen({ reason }: { reason?: string }) {
             {g}
             {firstName ? ` ${firstName}` : ''},
           </h1>
-          <form onSubmit={submit} autoComplete="off">
+          <form onSubmit={submit} autoComplete="on">
             {step === 'name' && (
               <>
                 <h2>Vul je gebruikersnaam in</h2>
                 <div className="lf disabled">
-                  <ShieldCheck size={16} />
+                  <ShieldCheck size={17} fill="currentColor" stroke="#f0f2f5" strokeWidth={2.2} />
                   <input disabled value="Nieuwe kluis op deze Mac" aria-label="Kluis" />
                 </div>
                 <div className="lf">
-                  <CircleUser size={16} />
+                  <CircleUser size={17} fill="currentColor" stroke="#fff" strokeWidth={2.2} />
                   <input placeholder="Je gebruikersnaam" value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
                 {error && <div className="lock-error">{error}</div>}
@@ -387,13 +411,17 @@ export default function LockScreen({ reason }: { reason?: string }) {
               <>
                 <h2>Log in met je gebruikersnaam en wachtwoord</h2>
                 <div className="lf">
-                  <CircleUser size={16} />
-                  <input autoFocus placeholder="Je gebruikersnaam" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" />
+                  <CircleUser size={17} fill="currentColor" stroke="#fff" strokeWidth={2.2} />
+                  <input autoFocus name="username" placeholder="Je gebruikersnaam" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" />
                 </div>
                 <div className="lf">
                   <KeyRound size={16} />
-                  <input type="password" placeholder="Je wachtwoord" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+                  <input type="password" name="password" placeholder="Je wachtwoord" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
                 </div>
+                <label className="remember-line">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                  <span>Gebruikersnaam en wachtwoord onthouden op deze Mac</span>
+                </label>
                 <div className="stick-line">
                   <Usb size={14} />
                   <span>{stick ? `Stick ${stick.stickId} herkend` : stickNeedsPermission ? 'Stick gevonden, toegang nodig' : 'Geen stick (niet nodig)'}</span>
