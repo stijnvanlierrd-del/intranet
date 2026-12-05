@@ -294,12 +294,12 @@ export default function LockScreen({ reason }: { reason?: string }) {
         <Wordmark />
         {header ? (
           <span className="status-pill">
-            <img src="./favicon.svg" alt="" width={14} height={14} />
+            <img src="./favicon.svg" alt="" width={18} height={18} />
             Vergrendeld
           </span>
         ) : (
           <button type="button" className="status-pill" onClick={() => restoreRef.current?.click()} title="Een back-up van je kluis terugzetten">
-            <img src="./favicon.svg" alt="" width={14} height={14} />
+            <img src="./favicon.svg" alt="" width={18} height={18} />
             Back-up terugzetten
           </button>
         )}
@@ -321,7 +321,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
                 </div>
                 <div className="lf">
                   <CircleUser size={16} />
-                  <input autoFocus placeholder="Je gebruikersnaam" value={name} onChange={(e) => setName(e.target.value)} />
+                  <input placeholder="Je gebruikersnaam" value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
                 {error && <div className="lock-error">{error}</div>}
                 <button className="lbtn" type="submit">Doorgaan</button>
