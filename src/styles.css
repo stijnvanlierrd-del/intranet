@@ -217,6 +217,15 @@ h4 {
   font-size: 14px;
 }
 
+.lf input::placeholder {
+  color: #59636e;
+  opacity: 1;
+}
+
+.lf.disabled input::placeholder {
+  color: #818b98;
+}
+
 .lf svg {
   flex: none;
 }
