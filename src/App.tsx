@@ -4,6 +4,7 @@ import {
   Home, ListTodo, Lock, Mail, Menu, Search, Settings as SettingsIcon, Users, Wallet, ClipboardList, Award, Plus,
 } from 'lucide-react';
 import LockScreen from './components/LockScreen';
+import NeonGate from './components/NeonGate';
 import QuickAdd from './components/QuickAdd';
 import SearchAsk from './components/SearchAsk';
 import { go, useRoute } from './components/ui';
@@ -237,7 +238,7 @@ export default function App() {
   const ui = useUi();
   return (
     <>
-      {data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />}
+      <NeonGate>{data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />}</NeonGate>
       <div className="toasts">
         {ui.toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind}`}>

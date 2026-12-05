@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Cloud, Download, Fingerprint, HardDrive, KeyRound, Lock, Plus, RotateCcw, Trash2, Upload, UserPlus } from 'lucide-react';
+import { signOut } from '../lib/neon';
 import { Card, download, Empty, Field, PageHead, TimeInput } from '../components/ui';
 import { unsealJson } from '../lib/crypto';
 import { fmtDM, iso, uid } from '../lib/dates';
@@ -362,6 +363,9 @@ function Beveiliging() {
         <p className="small">Intranet vergrendelt vanzelf als de stick eruit gaat, na {autoLock} minuten zonder activiteit, of met ⌘⇧L.</p>
         <button className="btn danger" onClick={() => lock()}>
           <Lock size={16} /> Nu vergrendelen
+        </button>
+        <button className="btn outline" style={{ marginLeft: 8 }} onClick={() => { lock(); void signOut(); }}>
+          Afmelden bij account
         </button>
       </Card>
     </div>
