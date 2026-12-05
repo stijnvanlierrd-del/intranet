@@ -80,14 +80,15 @@ export default function Vandaag() {
         {show('rooster') && (
           <Card
             title="Vandaag"
+            className="tile-tall"
             foot={<a href="#/agenda">agenda openen</a>}
-            bodyClass="card-body"
+            bodyClass="tile-scroll"
           >
-            <div style={{ fontWeight: 700, fontSize: 17, margin: '2px 0 10px' }}>
+            <div className="day-head">
               {fmtDayMonth(day)} ({DAYS_LONG[weekday(day)]})
             </div>
             {lessons.length ? (
-              <div style={{ maxHeight: 520, overflow: 'auto' }}>
+              <div style={{ paddingRight: 10 }}>
                 {lessons.map((o) => {
                   const hw = d.school.filter((s) => s.date === o.date && s.subject === (o.appt.subject ?? o.appt.title));
                   return (
@@ -100,9 +101,9 @@ export default function Vandaag() {
                           {o.appt.location ? ` • ${o.appt.location}` : ''}
                         </div>
                         <span className="tags">
-                          {o.appt.note && <Paperclip size={16} color="var(--ink-2)" />}
+                          {o.appt.note && <Paperclip size={17} color="#333" />}
                           {hw.length > 0 && (
-                            <span className={`pill solid`} style={{ background: hw.some((h) => h.kind === 'toets') ? 'var(--orange)' : undefined }}>
+                            <span className={`hw-pill ${hw.some((h) => h.kind === 'toets') ? 'toets' : ''}`}>
                               <BookOpen size={12} /> {hw.some((h) => h.kind === 'toets') ? 'Toets' : 'Huiswerk'}
                             </span>
                           )}
@@ -121,18 +122,16 @@ export default function Vandaag() {
         {show('briefing') && (
           <Card
             title="Dagbriefing"
-            actions={
+            className="tile-tall"
+            bodyClass="card-body"
+            foot={
               <>
-                <button className="btn sm" onClick={() => setBrief(briefing(d))}>
-                  <Sparkles size={14} /> Vernieuwen
-                </button>
-                <button className="btn sm primary" onClick={() => setPlan(planDay(d, t))}>
-                  <Wand2 size={14} /> Plan mijn dag
-                </button>
+                <button className="linkbtn" onClick={() => setBrief(briefing(d))}>vernieuwen</button>
+                <button className="linkbtn" onClick={() => setPlan(planDay(d, t))}>plan mijn dag</button>
               </>
             }
           >
-            <AiBox label="Briefing (op je Mac)">{brief ?? briefing(d)}</AiBox>
+            <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.55 }}>{brief ?? briefing(d)}</div>
             {plan && (
               <div style={{ marginTop: 14 }}>
                 <div style={{ fontWeight: 700, marginBottom: 6 }}>Voorstel voor vandaag</div>
@@ -163,37 +162,47 @@ export default function Vandaag() {
           </Card>
         )}
         {show('cijfers') && (
-          <Card title="Laatste cijfers" foot={<a href="#/cijfers/overzicht">periodeoverzicht</a>} bodyClass="card-body">
+          <Card title="Laatste cijfers" className="tile-tall" foot={<a href="#/cijfers/overzicht">periodeoverzicht</a>} bodyClass="tile-scroll">
             {latest ? (
-              <>
-                <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>
-                  <button className="grade-tile" style={{ border: 0 }} onClick={() => go('cijfers')}>
-                    <div>
-                      <b>{grade(latest.value)}</b>
-                      <small>{latest.subject}</small>
-                    </div>
-                  </button>
-                  <div style={{ flex: 1 }}>
-                    <div className="muted" style={{ fontStyle: 'italic', padding: '6px 0 10px', borderBottom: '1px solid var(--line)' }}>{gradesToday} vandaag</div>
-                    <button className="cmd-item" onClick={() => go('cijfers')} style={{ padding: '14px 0' }}>
-                      <span style={{ flex: 1 }}>{thisWeek} deze week</span>
-                      <ChevronRight size={16} />
-                    </button>
+              <div style={{ display: 'flex', alignItems: 'stretch', padding: '8px 0 0 7px', borderBottom: '1px solid var(--m-border-2)' }}>
+                <button className="grade-tile" style={{ border: 0, marginBottom: 8 }} onClick={() => go('cijfers')}>
+                  <div>
+                    <b>{grade(latest.value)}</b>
+                    <small>{latest.subject}</small>
                   </div>
+                </button>
+                <div className="grade-side" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="muted-i">{gradesToday} vandaag</div>
+                  <button onClick={() => go('cijfers')} style={{ borderBottom: 0 }}>
+                    <span style={{ flex: 1 }}>{thisWeek} deze week</span>
+                    <span style={{ fontSize: 11 }}>▶</span>
+                  </button>
                 </div>
-                <ul className="list" style={{ marginTop: 10 }}>
-                  {recent.slice(1, 5).map((g) => (
-                    <li key={g.id}>
-                      <span style={{ flex: 1 }}>{g.subject}</span>
-                      <span className="small muted">{relDay(g.date)}</span>
-                      <span className={`gcell ${g.value === null ? 'none' : g.value < 5.5 ? 'low' : g.value < 6.6 ? 'mid' : 'high'}`}>{grade(g.value)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
+              </div>
             ) : (
               <Empty text="Nog geen cijfers." action="Cijfer toevoegen" onAction={() => go('cijfers')} />
             )}
+          </Card>
+        )}
+        {show('notificaties') && (
+          <Card title="Notificaties" bodyClass="">
+            <ul className="list">
+              {open.length > 0 && (
+                <li style={{ cursor: 'pointer' }} onClick={() => go('agenda/verantwoorden')}>
+                  <span className="pill orange">{open.length}</span>
+                  <span style={{ flex: 1 }}>{open.length === 1 ? 'les nog niet verantwoord' : 'lessen nog niet verantwoord'}</span>
+                  <ChevronRight size={16} />
+                </li>
+              )}
+              {deadlines.map((x) => (
+                <li key={x.id}>
+                  <span className="pill gray">{x.kind}</span>
+                  <span style={{ flex: 1 }}>{x.label}</span>
+                  <span className="small muted">{relDay(x.date)}</span>
+                </li>
+              ))}
+            </ul>
+            {!open.length && !deadlines.length && <div className="empty-i">geen activiteiten waarop nog ingeschreven moet of kan worden</div>}
           </Card>
         )}
         {show('afspraken') && (
@@ -249,27 +258,6 @@ export default function Vandaag() {
               ))}
             </ul>
             {!school.length && <Empty text="Geen huiswerk of toetsen deze week." action="Toevoegen" onAction={() => go('school')} />}
-          </Card>
-        )}
-        {show('notificaties') && (
-          <Card title="Notificaties">
-            <ul className="list">
-              {open.length > 0 && (
-                <li style={{ cursor: 'pointer' }} onClick={() => go('agenda/verantwoorden')}>
-                  <span className="pill orange">{open.length}</span>
-                  <span style={{ flex: 1 }}>{open.length === 1 ? 'les nog niet verantwoord' : 'lessen nog niet verantwoord'}</span>
-                  <ChevronRight size={16} />
-                </li>
-              )}
-              {deadlines.map((x) => (
-                <li key={x.id}>
-                  <span className="pill gray">{x.kind}</span>
-                  <span style={{ flex: 1 }}>{x.label}</span>
-                  <span className="small muted">{relDay(x.date)}</span>
-                </li>
-              ))}
-            </ul>
-            {!open.length && !deadlines.length && <div className="empty">geen notificaties</div>}
           </Card>
         )}
       </div>

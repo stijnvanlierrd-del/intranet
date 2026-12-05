@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Calculator, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ReactNode, useState } from 'react';
+import { Calculator, ChevronUp, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { AiBox, Card, Empty, Field, go, GradeCell, Modal, PageHead, useRoute } from '../components/ui';
 import { average, gradeAdvice, needed } from '../lib/ai';
 import { fmtDM, grade, today, uid } from '../lib/dates';
 import { SUBJECTS } from '../lib/seed';
 import { toast, update, useData } from '../lib/store';
 import { Grade } from '../lib/types';
+import '../cijfers.css';
 
 function parseGrade(s: string): number | null {
   const v = Number(s.replace(',', '.'));
@@ -64,85 +65,191 @@ function AddGrade({ onClose, subject }: { onClose: () => void; subject?: string 
   );
 }
 
-function Latest() {
-  const d = useData();
-  const rows = [...d.grades].sort((a, b) => (a.date < b.date ? 1 : -1));
-  const [sel, setSel] = useState<string | null>(rows[0]?.id ?? null);
-  const g = rows.find((x) => x.id === sel);
+function schoolYear(): string {
+  const now = new Date();
+  const y = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  return `${y}-${y + 1}`;
+}
+
+function SidePanel({ tab, setTab, details, weergave }: { tab: 'details' | 'weergave'; setTab: (t: 'details' | 'weergave') => void; details: ReactNode; weergave?: ReactNode }) {
   return (
-    <div className="split right">
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div className="table-wrap" style={{ maxHeight: 'calc(100vh - 260px)' }}>
-          <table className="t">
-            <thead>
-              <tr>
-                <th className="c">Vak</th>
-                <th className="c">Datum invoer</th>
-                <th>Omschrijving</th>
-                <th className="c">Resultaat</th>
-                <th className="c">Weegfactor</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className={r.id === sel ? 'sel' : ''} onClick={() => setSel(r.id)} style={{ cursor: 'pointer' }}>
-                  <td className="c">{r.subject}</td>
-                  <td className="c">{fmtDM(r.date)}</td>
-                  <td>{r.description}</td>
-                  <td className="c">
-                    <GradeCell value={r.value} />
-                  </td>
-                  <td className="c">{r.weight}x</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!rows.length && <Empty text="Nog geen cijfers." />}
-        </div>
-      </div>
-      <Card title="Details">
-        {g ? (
-          <div className="stack" style={{ gap: 10 }}>
-            <div style={{ color: 'var(--blue)', fontSize: 18, fontWeight: 600 }}>Toetsinformatie</div>
-            <table className="t">
-              <tbody>
-                <tr><td><b>Resultaat</b></td><td><GradeCell value={g.value} /></td></tr>
-                <tr><td><b>Weegfactor</b></td><td>{g.weight}x</td></tr>
-                <tr><td><b>Omschrijving</b></td><td>{g.description}</td></tr>
-                <tr><td><b>Vak</b></td><td>{g.subject}</td></tr>
-                <tr><td><b>Kolom</b></td><td>{g.column}</td></tr>
-                <tr><td><b>Cijferinvoer</b></td><td>{fmtDM(g.date)}</td></tr>
-                <tr><td><b>Gemiddelde vak</b></td><td><GradeCell value={average(d.grades.filter((x) => x.subject === g.subject))} /></td></tr>
-              </tbody>
-            </table>
-            <button
-              className="btn danger sm"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => {
-                update((dd) => {
-                  dd.grades = dd.grades.filter((x) => x.id !== g.id);
-                });
-                setSel(null);
-              }}
-            >
-              <Trash2 size={14} /> Cijfer verwijderen
-            </button>
-          </div>
-        ) : (
-          <div className="empty">Kies een cijfer</div>
+    <aside className="cf-panel">
+      <div className="cf-tabs" role="tablist">
+        <button role="tab" className={tab === 'details' ? 'on' : ''} onClick={() => setTab('details')}>Details</button>
+        {weergave && (
+          <button role="tab" className={tab === 'weergave' ? 'on' : ''} onClick={() => setTab('weergave')}>Weergave</button>
         )}
-      </Card>
+      </div>
+      <div className="cf-panel-body">{tab === 'details' || !weergave ? details : weergave}</div>
+    </aside>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className={`cf-sec ${open ? 'open' : ''}`}>
+      <button className="cf-sec-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span>{title}</span>
+        <ChevronUp size={22} />
+      </button>
+      {open && <div className="cf-sec-body">{children}</div>}
+    </section>
+  );
+}
+
+function GradeInfo({ g, subject, column, onDone }: { g?: Grade; subject: string; column: string; onDone?: () => void }) {
+  const d = useData();
+  const [val, setVal] = useState(g?.value !== null && g?.value !== undefined ? grade(g.value) : '');
+  const [weight, setWeight] = useState(String(g?.weight ?? 1));
+  const [desc, setDesc] = useState(g?.description ?? column);
+  const save = () => {
+    const v = parseGrade(val);
+    if (v === null) return toast('Vul een cijfer tussen 1 en 10 in.', 'fout');
+    update((dd) => {
+      const ex = dd.grades.find((x) => x.subject === subject && x.column === column);
+      if (ex) {
+        ex.value = v;
+        ex.weight = Number(weight.replace(',', '.')) || 0;
+        ex.description = desc.trim() || column;
+      } else {
+        dd.grades.push({ id: uid(), subject, column, description: desc.trim() || column, value: v, weight: Number(weight.replace(',', '.')) || 0, date: today(), period: 1 });
+      }
+    });
+    toast(`Cijfer ${grade(v)} opgeslagen`);
+  };
+  const avg = average(d.grades.filter((x) => x.subject === subject));
+  return (
+    <div className="cf-info">
+      <h3>Toetsinformatie</h3>
+      <dl>
+        <dt>Vak</dt>
+        <dd>{subject}</dd>
+        <dt>Kolom</dt>
+        <dd>{column}</dd>
+        {g && (
+          <>
+            <dt>Cijferinvoer</dt>
+            <dd>{fmtDM(g.date)}</dd>
+          </>
+        )}
+        <dt>Gemiddelde vak</dt>
+        <dd><GradeCell value={avg} /></dd>
+      </dl>
+      <label className="cf-lbl">Resultaat</label>
+      <input className="cf-input" inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} placeholder="7,5" />
+      <label className="cf-lbl">Weegfactor</label>
+      <input className="cf-input" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
+      <label className="cf-lbl">Omschrijving</label>
+      <input className="cf-input" value={desc} onChange={(e) => setDesc(e.target.value)} />
+      <div className="cf-actions">
+        <button className="btn primary sm" onClick={save}>Opslaan</button>
+        {g && (
+          <button
+            className="btn danger sm"
+            onClick={() => {
+              update((dd) => {
+                dd.grades = dd.grades.filter((x) => x.id !== g.id);
+              });
+              onDone?.();
+            }}
+          >
+            <Trash2 size={14} /> Verwijderen
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
-function Overview() {
+function Latest({ onAdd }: { onAdd: () => void }) {
   const d = useData();
-  const subjects = Array.from(new Set([...Object.keys(d.gradeColumns), ...d.grades.map((g) => g.subject)])).sort();
-  const maxCols = Math.max(1, ...subjects.map((s) => (d.gradeColumns[s] ?? []).length));
-  const [edit, setEdit] = useState<{ subject: string; column: string } | null>(null);
-  const [newCol, setNewCol] = useState<{ subject: string; name: string; weight: string } | null>(null);
+  const rows = [...d.grades].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const [sel, setSel] = useState<string | null>(rows[0]?.id ?? null);
+  const [tab, setTab] = useState<'details' | 'weergave'>('details');
+  const g = rows.find((x) => x.id === sel);
+  return (
+    <div className="cf-wrap">
+      <div className="cf-grid-box">
+        <div className="cf-scroll">
+          <table className="cf-latest">
+            <thead>
+              <tr>
+                <th>Vak</th>
+                <th>Datum invoer</th>
+                <th className="l">Omschrijving</th>
+                <th>Resultaat</th>
+                <th>Weegfactor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className={r.id === sel ? 'sel' : ''} onClick={() => setSel(r.id)}>
+                  <td>{r.subject}</td>
+                  <td>{fmtDM(r.date)}</td>
+                  <td className="l">{r.description}</td>
+                  <td><span className="cf-val">{grade(r.value)}</span></td>
+                  <td>{r.weight}x</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && <Empty text="Nog geen cijfers." action="Cijfer toevoegen" onAction={onAdd} />}
+        </div>
+      </div>
+      <SidePanel
+        tab={tab}
+        setTab={setTab}
+        details={
+          <>
+            {g ? <GradeInfo key={g.id} g={g} subject={g.subject} column={g.column} onDone={() => setSel(null)} /> : <div className="cf-empty">Kies een cijfer</div>}
+            <button className="linkbtn cf-add" onClick={onAdd}>
+              <Plus size={14} /> Cijfer toevoegen
+            </button>
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+interface Col {
+  key: string;
+  period: number;
+  name: string;
+  nr: string;
+  kind: 'cijfer' | 'gem' | 'eind';
+}
+
+function Overview({ onAdd }: { onAdd: () => void }) {
+  const d = useData();
+  const subjects = Array.from(new Set([...Object.keys(d.gradeColumns), ...d.grades.map((g) => g.subject)])).sort((a, b) => a.localeCompare(b, 'nl'));
+  const allPeriods = Array.from(new Set([1, ...d.grades.map((g) => g.period || 1)])).sort((a, b) => a - b);
+  const [periods, setPeriods] = useState<number[]>(allPeriods);
+  const [soort, setSoort] = useState<'actief' | 'gem'>('actief');
+  const [kolom, setKolom] = useState<'nummers' | 'namen'>('nummers');
+  const [tab, setTab] = useState<'details' | 'weergave'>('weergave');
+  const [sel, setSel] = useState<{ subject: string; column: string } | null>(null);
+  const [editing, setEditing] = useState<{ subject: string; column: string } | null>(null);
+  const [newCol, setNewCol] = useState<{ subject: string; name: string } | null>(null);
+
+  const periodOf = (name: string): number => {
+    const g = d.grades.find((x) => x.column === name);
+    return g?.period || 1;
+  };
+  const shown = allPeriods.filter((p) => periods.includes(p));
+  const groups = shown.map((p) => {
+    const names: string[] = [];
+    subjects.forEach((s) => (d.gradeColumns[s] ?? []).forEach((c) => periodOf(c) === p && !names.includes(c) && names.push(c)));
+    d.grades.forEach((g) => (g.period || 1) === p && !names.includes(g.column) && names.push(g.column));
+    const cols: Col[] = soort === 'gem' ? [] : names.map((n, i) => ({ key: `${p}:${n}`, period: p, name: n, nr: String(p * 100 + i + 1), kind: 'cijfer' }));
+    cols.push({ key: `${p}:gem`, period: p, name: `Gem. P${p}`, nr: String(p * 100 + 90), kind: 'gem' });
+    return { p, cols };
+  });
+  const eind: Col = { key: 'eind', period: 0, name: 'Eindcijfer', nr: '991', kind: 'eind' };
+
   const cell = (s: string, c: string): Grade | undefined => d.grades.find((g) => g.subject === s && g.column === c);
+  const has = (s: string, c: string) => (d.gradeColumns[s] ?? []).includes(c) || !!cell(s, c);
 
   const saveCell = (s: string, c: string, raw: string) => {
     const v = parseGrade(raw);
@@ -151,72 +258,167 @@ function Overview() {
       if (ex) {
         if (v === null) dd.grades = dd.grades.filter((g) => g !== ex);
         else ex.value = v;
-      } else if (v !== null) dd.grades.push({ id: uid(), subject: s, column: c, description: c, value: v, weight: 1, date: today(), period: 1 });
+      } else if (v !== null) {
+        dd.grades.push({ id: uid(), subject: s, column: c, description: c, value: v, weight: 1, date: today(), period: periodOf(c) });
+        dd.gradeColumns[s] = Array.from(new Set([...(dd.gradeColumns[s] ?? []), c]));
+      }
     });
-    setEdit(null);
+    setEditing(null);
   };
 
+  const selGrade = sel ? cell(sel.subject, sel.column) : undefined;
+  const isSel = (s: string, c: string) => sel?.subject === s && sel.column === c;
+
+  const renderCell = (s: string, col: Col) => {
+    if (col.kind !== 'cijfer') {
+      const gs = d.grades.filter((g) => g.subject === s && (col.kind === 'eind' ? shown.includes(g.period || 1) : (g.period || 1) === col.period));
+      const avg = average(gs);
+      return (
+        <td key={col.key} className={`gem ${avg === null ? 'none' : ''}`} title={col.name}>
+          {avg === null ? '' : grade(Math.round(avg * 10) / 10)}
+        </td>
+      );
+    }
+    const g = cell(s, col.name);
+    const exists = has(s, col.name);
+    const ed = editing?.subject === s && editing.column === col.name;
+    return (
+      <td
+        key={col.key}
+        className={`${g && g.value !== null ? '' : 'none'} ${isSel(s, col.name) ? 'sel' : ''} ${g && g.value !== null && g.value < 5.5 ? 'low' : ''}`}
+        title={`${s} · ${col.name}${g ? ` · ${g.description} · ${g.weight}x` : exists ? '' : ' · nog geen cijfer'}`}
+        onClick={() => {
+          setSel({ subject: s, column: col.name });
+          setTab('details');
+        }}
+        onDoubleClick={() => setEditing({ subject: s, column: col.name })}
+      >
+        {ed ? (
+          <input
+            className="cf-cell-input"
+            autoFocus
+            defaultValue={g?.value !== null && g?.value !== undefined ? grade(g.value) : ''}
+            onBlur={(e) => saveCell(s, col.name, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              if (e.key === 'Escape') setEditing(null);
+            }}
+          />
+        ) : g && g.value !== null ? (
+          grade(g.value)
+        ) : (
+          ''
+        )}
+      </td>
+    );
+  };
+
+  const label = (c: Col) => (kolom === 'nummers' ? c.nr : c.name);
+
   return (
-    <div className="card" style={{ overflow: 'hidden' }}>
-      <div className="table-wrap">
-        <table className="t">
-          <thead>
-            <tr>
-              <th>Vak</th>
-              {Array.from({ length: maxCols }, (_, i) => (
-                <th key={i} className="c">{i + 1}</th>
-              ))}
-              <th className="c">Gem.</th>
-              <th className="c">Eind</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {subjects.map((s) => {
-              const cols = d.gradeColumns[s] ?? [];
-              const avg = average(d.grades.filter((g) => g.subject === s));
-              return (
+    <div className="cf-wrap">
+      <div className="cf-grid-box">
+        <div className="cf-scroll">
+          <table className="cf-grid">
+            <thead>
+              <tr className="per">
+                <th rowSpan={2} className="vak">Vak</th>
+                {groups.map((gr) => (
+                  <th key={gr.p} colSpan={gr.cols.length}>P{gr.p}</th>
+                ))}
+                <th className="eind-h">Eind</th>
+                <th rowSpan={2} className="rest" />
+              </tr>
+              <tr className="nrs">
+                {groups.flatMap((gr) => gr.cols).map((c) => (
+                  <th key={c.key} title={c.name}>
+                    <span>{label(c)}</span>
+                  </th>
+                ))}
+                <th title={eind.name}>
+                  <span>{kolom === 'nummers' ? eind.nr : 'Eind'}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {subjects.map((s) => (
                 <tr key={s}>
-                  <td style={{ fontWeight: 600 }}>{s}</td>
-                  {Array.from({ length: maxCols }, (_, i) => {
-                    const c = cols[i];
-                    if (!c) return <td key={i} />;
-                    const g = cell(s, c);
-                    const editing = edit?.subject === s && edit.column === c;
-                    return (
-                      <td key={i} className="c" title={`${c}${g ? ` · ${g.description} · weging ${g.weight}` : ''}`} onClick={() => setEdit({ subject: s, column: c })} style={{ cursor: 'pointer' }}>
-                        {editing ? (
-                          <input
-                            className="input"
-                            style={{ width: 64, height: 30, textAlign: 'center' }}
-                            autoFocus
-                            defaultValue={g?.value !== null && g?.value !== undefined ? grade(g.value) : ''}
-                            onBlur={(e) => saveCell(s, c, e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                          />
-                        ) : (
-                          <div>
-                            <GradeCell value={g?.value} />
-                            <div className="small muted">{c}{g ? ` · ${g.weight}x` : ''}</div>
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })}
-                  <td className="c"><GradeCell value={avg} /></td>
-                  <td className="c"><b>{avg === null ? '—' : grade(Math.round(avg * 10) / 10)}</b></td>
-                  <td>
-                    <button className="btn sm icon ghost" aria-label="Kolom toevoegen" onClick={() => setNewCol({ subject: s, name: '', weight: '1' })}>
-                      <Plus size={14} />
+                  <td className="vak">
+                    <span>{s}</span>
+                    <button className="cf-plus" aria-label={`Kolom toevoegen bij ${s}`} title="Kolom toevoegen" onClick={() => setNewCol({ subject: s, name: '' })}>
+                      <Plus size={13} />
                     </button>
                   </td>
+                  {groups.flatMap((gr) => gr.cols).map((c) => renderCell(s, c))}
+                  {renderCell(s, eind)}
+                  <td className="rest" />
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {!subjects.length && <Empty text="Nog geen cijfers." />}
+              ))}
+            </tbody>
+          </table>
+          {!subjects.length && <Empty text="Nog geen cijfers." action="Cijfer toevoegen" onAction={onAdd} />}
+        </div>
       </div>
+      <SidePanel
+        tab={tab}
+        setTab={setTab}
+        details={
+          <>
+            {sel ? (
+              <GradeInfo key={`${sel.subject}:${sel.column}:${selGrade?.id ?? ''}`} g={selGrade} subject={sel.subject} column={sel.column} onDone={() => setSel(null)} />
+            ) : (
+              <div className="cf-empty">Kies een cel in het overzicht</div>
+            )}
+            <button className="linkbtn cf-add" onClick={onAdd}>
+              <Plus size={14} /> Cijfer toevoegen
+            </button>
+          </>
+        }
+        weergave={
+          <>
+            <Section title="Toon selectie">
+              <label className="cf-lbl">Schooljaar</label>
+              <select className="cf-select" value={schoolYear()} onChange={() => undefined}>
+                <option value={schoolYear()}>{schoolYear()}</option>
+              </select>
+              <label className="cf-lbl">Cijfersoort</label>
+              <select className="cf-select" value={soort} onChange={(e) => setSoort(e.target.value === 'gem' ? 'gem' : 'actief')}>
+                <option value="actief">Actieve cijferperiode</option>
+                <option value="gem">Alleen gemiddelden</option>
+              </select>
+              <label className="cf-lbl">Cijferperiodes</label>
+              <div className="cf-chips">
+                {[...periods].sort((a, b) => b - a).map((p) => (
+                  <span key={p} className="cf-chip">
+                    P{p}
+                    <button aria-label={`P${p} weghalen`} onClick={() => setPeriods(periods.filter((x) => x !== p))}>
+                      <X size={17} strokeWidth={3.5} />
+                    </button>
+                  </span>
+                ))}
+                <select
+                  className="cf-chip-add"
+                  aria-label="Periode toevoegen"
+                  value=""
+                  onChange={(e) => e.target.value && setPeriods([...periods, Number(e.target.value)])}
+                >
+                  <option value="" />
+                  {[...allPeriods, Math.max(...allPeriods) + 1].filter((p) => !periods.includes(p)).map((p) => (
+                    <option key={p} value={p}>P{p}</option>
+                  ))}
+                </select>
+              </div>
+            </Section>
+            <Section title="Toon overzicht">
+              <label className="cf-lbl">Kolomweergave</label>
+              <select className="cf-select" value={kolom} onChange={(e) => setKolom(e.target.value === 'namen' ? 'namen' : 'nummers')}>
+                <option value="nummers">Kolomnummers</option>
+                <option value="namen">Kolomnamen</option>
+              </select>
+            </Section>
+          </>
+        }
+      />
       {newCol && (
         <Modal
           title={`Kolom toevoegen bij ${newCol.subject}`}
@@ -236,15 +438,10 @@ function Overview() {
             </button>
           }
         >
-          <div className="grid2">
-            <Field label="Naam">
-              <input className="input" autoFocus value={newCol.name} onChange={(e) => setNewCol({ ...newCol, name: e.target.value })} placeholder="Bijv. PO2" />
-            </Field>
-            <Field label="Standaard weging">
-              <input className="input" type="number" value={newCol.weight} onChange={(e) => setNewCol({ ...newCol, weight: e.target.value })} />
-            </Field>
-          </div>
-          <p className="small muted">Klik daarna op de lege cel om een cijfer in te vullen.</p>
+          <Field label="Naam">
+            <input className="input" autoFocus value={newCol.name} onChange={(e) => setNewCol({ ...newCol, name: e.target.value })} placeholder="Bijv. PO2" />
+          </Field>
+          <p className="small muted">Dubbelklik daarna op de lege cel om een cijfer in te vullen.</p>
         </Modal>
       )}
     </div>
@@ -314,19 +511,14 @@ export default function Cijfers() {
         title={view === 'overzicht' ? 'Cijferoverzicht' : 'Laatste cijfers'}
         crumb={view === 'overzicht' ? 'Cijferoverzicht' : 'Laatste cijfers'}
         actions={
-          <>
-            <button className="btn" onClick={() => setAdd(true)}>
-              <Plus size={16} /> Cijfer
-            </button>
-            <div className="seg">
-              <button className={view === 'laatste' ? 'on' : ''} onClick={() => go('cijfers')}>Bekijk laatste cijfers</button>
-              <button className={view === 'overzicht' ? 'on' : ''} onClick={() => go('cijfers/overzicht')}>Bekijk cijferoverzicht</button>
-            </div>
-          </>
+          <div className="seg cf-seg">
+            <button className={view === 'laatste' ? 'on' : ''} onClick={() => go('cijfers')}>Bekijk laatste cijfers</button>
+            <button className={view === 'overzicht' ? 'on' : ''} onClick={() => go('cijfers/overzicht')}>Bekijk cijferoverzicht</button>
+          </div>
         }
       />
-      {view === 'laatste' ? <Latest /> : <Overview />}
-      <div className="grid2" style={{ marginTop: 16, alignItems: 'start' }}>
+      {view === 'laatste' ? <Latest onAdd={() => setAdd(true)} /> : <Overview onAdd={() => setAdd(true)} />}
+      <div className="grid2 cf-extra">
         <Rekenhulp />
         <Card
           title="Studieadvies"

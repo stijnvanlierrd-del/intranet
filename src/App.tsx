@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Bot, Briefcase, CalendarCheck2, CalendarDays, ChevronsLeft, ChevronsRight, CircleHelp, FileText, FolderLock, GraduationCap,
-  Home, ListTodo, Lock, Menu, Search, Settings as SettingsIcon, Users, Wallet, ClipboardList, Award, Plus,
+  Home, ListTodo, Lock, Mail, Menu, Search, Settings as SettingsIcon, Users, Wallet, ClipboardList, Award, Plus,
 } from 'lucide-react';
 import LockScreen from './components/LockScreen';
 import QuickAdd from './components/QuickAdd';
@@ -33,20 +33,20 @@ interface NavDef {
 }
 
 const NAV: NavDef[] = [
-  { id: 'vandaag', label: 'Vandaag', icon: <Home size={22} />, el: () => <Vandaag /> },
-  { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={22} />, el: () => <Agenda /> },
-  { id: 'planner', label: 'Planner', icon: <CalendarCheck2 size={22} />, el: () => <Planner /> },
-  { id: 'todo', label: "To-do's", icon: <ListTodo size={22} />, el: () => <Todo /> },
-  { id: 'school', label: 'School', icon: <GraduationCap size={22} />, el: () => <School /> },
-  { id: 'cijfers', label: 'Cijfers', icon: <Award size={22} />, el: () => <Cijfers /> },
-  { id: 'afwezigheid', label: 'Afwezigheid', icon: <ClipboardList size={22} />, el: () => <Afwezigheid /> },
-  { id: 'financien', label: 'Financiën', icon: <Wallet size={22} />, el: () => <Financien /> },
-  { id: 'notities', label: 'Notities', icon: <FileText size={22} />, el: () => <Notities /> },
-  { id: 'webgen', label: 'WebGen', icon: <Briefcase size={22} />, el: () => <WebGen /> },
-  { id: 'bestanden', label: 'Bestanden', icon: <FolderLock size={22} />, el: () => <Bestanden /> },
-  { id: 'raden', label: 'Leerlingenraden', icon: <Users size={22} />, el: () => <Raden /> },
-  { id: 'ai', label: 'AI', icon: <Bot size={22} />, el: () => <AiPage /> },
-  { id: 'instellingen', label: 'Instellingen', icon: <SettingsIcon size={22} />, el: () => <Instellingen /> },
+  { id: 'vandaag', label: 'Vandaag', icon: <Home size={21} />, el: () => <Vandaag /> },
+  { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={21} />, el: () => <Agenda /> },
+  { id: 'planner', label: 'Planner', icon: <CalendarCheck2 size={21} />, el: () => <Planner /> },
+  { id: 'todo', label: "To-do's", icon: <ListTodo size={21} />, el: () => <Todo /> },
+  { id: 'school', label: 'School', icon: <GraduationCap size={21} />, el: () => <School /> },
+  { id: 'cijfers', label: 'Cijfers', icon: <Award size={21} />, el: () => <Cijfers /> },
+  { id: 'afwezigheid', label: 'Afwezigheid', icon: <ClipboardList size={21} />, el: () => <Afwezigheid /> },
+  { id: 'financien', label: 'Financiën', icon: <Wallet size={21} />, el: () => <Financien /> },
+  { id: 'notities', label: 'Notities', icon: <FileText size={21} />, el: () => <Notities /> },
+  { id: 'webgen', label: 'WebGen', icon: <Briefcase size={21} />, el: () => <WebGen /> },
+  { id: 'bestanden', label: 'Bestanden', icon: <FolderLock size={21} />, el: () => <Bestanden /> },
+  { id: 'raden', label: 'Leerlingenraden', icon: <Users size={21} />, el: () => <Raden /> },
+  { id: 'ai', label: 'AI', icon: <Bot size={21} />, el: () => <AiPage /> },
+  { id: 'instellingen', label: 'Instellingen', icon: <SettingsIcon size={21} />, el: () => <Instellingen /> },
 ];
 
 let lockReason = '';
@@ -149,30 +149,36 @@ function Shell() {
     .toUpperCase();
   const unreadCouncil = d.councils.reduce((s, c) => s + c.invites.filter((i) => !i.used).length, 0);
 
+  const saved = sync.icloud ? 'opgeslagen in iCloud Drive' : sync.local ? 'opgeslagen in deze browser' : 'nog niet opgeslagen';
+
   return (
     <div className={`shell ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
-      <div className="backdrop" />
       <aside className="appbar">
-        <button className="ab-btn" title="Snel toevoegen (⌘K)" onClick={() => setUi({ quickAdd: true })}>
+        <div className="spacer" />
+        <button className="ab-btn" title="Snel toevoegen (⌘K)" aria-label="Snel toevoegen" onClick={() => setUi({ quickAdd: true })}>
           <Plus size={20} />
         </button>
-        <button className="ab-btn" title="Zoek of vraag (⌘J)" onClick={() => setUi({ search: true })}>
-          <Search size={20} />
+        <button className="ab-btn" title="Zoek of vraag (⌘J)" aria-label="Zoek of vraag" onClick={() => setUi({ search: true })}>
+          <Search size={19} />
         </button>
-        <div className="spacer" />
-        <button className="ab-btn" title="Te verantwoorden lessen" onClick={() => go('agenda/verantwoorden')}>
-          <ClipboardList size={20} />
+        <button className="ab-btn" title="Te verantwoorden lessen" aria-label="Te verantwoorden lessen" onClick={() => go('agenda/verantwoorden')}>
+          <Mail size={19} />
           {open > 0 && <span className="badge">{open > 99 ? '99+' : open}</span>}
         </button>
-        <button className="ab-btn" title="Sneltoetsen" onClick={() => toast('⌘K snel toevoegen · ⌘J zoeken of vragen · ⌘1–9 naar een pagina · ⌘⇧L vergrendelen', 'info')}>
+        <button className="ab-btn" title="Sneltoetsen" aria-label="Help" onClick={() => toast('⌘K snel toevoegen · ⌘J zoeken of vragen · ⌘1–9 naar een pagina · ⌘⇧L vergrendelen', 'info')}>
           <CircleHelp size={20} />
         </button>
-        <button className="ab-btn" title="Vergrendelen (⌘⇧L)" onClick={() => lockWith('')}>
-          <Lock size={20} />
+        <button className="ab-btn" title="Vergrendelen (⌘⇧L)" aria-label="Vergrendelen" onClick={() => lockWith('')}>
+          <Lock size={18} />
         </button>
-        <a className="avatar" href="#/instellingen" title={d.settings.name}>
+        <a className={`avatar ${sync.saving ? 'saving' : sync.icloud ? 'ok' : ''}`} href="#/instellingen" title={`${d.settings.name} · ${saved}`}>
           {initials}
         </a>
+        {collapsed && (
+          <button className="ab-btn hide-sm" title="Uitklappen" aria-label="Uitklappen" onClick={() => setCollapsed(false)}>
+            <ChevronsRight size={20} />
+          </button>
+        )}
       </aside>
       <aside className="menu">
         <div className="logo">
@@ -182,57 +188,41 @@ function Shell() {
         </div>
         <nav>
           {NAV.map((n, i) => (
-            <a key={n.id} href={`#/${n.id}`} className={`nav-item ${n.id === page.id ? 'active' : ''}`}>
+            <a key={n.id} href={`#/${n.id}`} className={`nav-item ${n.id === page.id ? 'active' : ''}`} title={i < 9 ? `⌘${i + 1}` : undefined}>
               {n.icon}
               <span>{n.label}</span>
               {n.id === 'agenda' && open > 0 ? (
                 <span className="count">{open}</span>
               ) : n.id === 'raden' && unreadCouncil > 0 ? (
                 <span className="count">{unreadCouncil}</span>
-              ) : i < 9 ? (
-                <span className="kbd">⌘{i + 1}</span>
               ) : null}
             </a>
           ))}
         </nav>
         <div className="bottom">
-          <button className="menu-collapse" onClick={() => lockWith('')}>
-            <Lock size={20} color="var(--blue)" /> Vergrendelen
-          </button>
-          <button className="menu-collapse hide-sm" onClick={() => setCollapsed(true)}>
-            <ChevronsLeft size={22} color="var(--blue)" /> Inklappen
+          <button className="menu-collapse" onClick={() => (drawer ? setDrawer(false) : setCollapsed(true))}>
+            <ChevronsLeft size={24} /> Inklappen
           </button>
         </div>
       </aside>
       <div className="drawer-scrim" onClick={() => setDrawer(false)} />
       <div className="main">
         <div className="topbar">
-          <button className="btn ghost icon burger" onClick={() => setDrawer(true)} aria-label="Menu">
-            <Menu size={20} />
+          <button className="burger" onClick={() => setDrawer(true)} aria-label="Menu">
+            <Menu size={22} />
           </button>
-          {collapsed && (
-            <button className="btn ghost icon hide-sm" onClick={() => setCollapsed(false)} aria-label="Uitklappen">
-              <ChevronsRight size={20} />
-            </button>
-          )}
-          <button className="search-trigger" onClick={() => setUi({ search: true })}>
-            <Search size={16} />
-            <span>Zoek of vraag…</span>
-            <kbd>⌘J</kbd>
+          <a className="wordmark" href="#/vandaag">
+            Intranet<span className="dot">.</span>
+          </a>
+          <span style={{ flex: 1 }} />
+          <button className="burger" onClick={() => setUi({ search: true })} aria-label="Zoek of vraag">
+            <Search size={20} />
           </button>
-          <button className="btn primary sm" onClick={() => setUi({ quickAdd: true })}>
-            <Plus size={16} /> <span className="hide-sm">Snel toevoegen</span>
+          <button className="burger" onClick={() => setUi({ quickAdd: true })} aria-label="Snel toevoegen">
+            <Plus size={22} />
           </button>
-          <span className="sync-chip" title={`Geopend vanaf ${sync.openedFrom ?? ''}`}>
-            <span className={`dot ${sync.icloud ? '' : 'off'}`} />
-            <span className="txt">iCloud</span>
-            <span className={`dot ${sync.stick ? '' : 'off'}`} />
-            <span className="txt">Sleutel</span>
-            <span className={`dot ${sync.local ? '' : 'off'}`} />
-            <span className="txt">{sync.saving ? 'Opslaan…' : 'Mac'}</span>
-          </span>
         </div>
-        <div className="content page-enter" key={page.id}>
+        <div className={`content page-enter page-${page.id}`} key={page.id}>
           {page.el()}
         </div>
       </div>

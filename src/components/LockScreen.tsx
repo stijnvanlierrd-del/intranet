@@ -8,7 +8,7 @@ import { VaultData } from '../lib/types';
 import {
   canPickFolders, createVault, readVaultFile, dirReady, getDir, Header, isLocalhost, loadHeader, newestCopy, parseStick, pickFolder,
   readStickFromDir, saveHeader, saveVaultFile, setDir, StickKey, stickKeyFile, unlockWithPasskey, unlockWithPassword,
-  Unlocked, VaultFile, writeStickToDir,
+  Unlocked, VaultFile, writeStickToDir, sameUser, unlockWithUser, addUserWrap,
 } from '../lib/vault';
 import { sealJson } from '../lib/crypto';
 import { download } from './ui';
@@ -152,7 +152,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
       await saveVaultFile('local', file);
       setHeader(file.header);
       setStep('unlock');
-      setError('Back-up teruggezet. Ontgrendel met je stick en wachtwoord.');
+      setError('Back-up teruggezet. Log in met je gebruikersnaam en wachtwoord.');
     } catch {
       setError('Dit is geen geldige back-up van je kluis.');
     }
@@ -217,12 +217,20 @@ export default function LockScreen({ reason }: { reason?: string }) {
       return;
     }
     if (!header) return;
-    if (!stick) return setError('Steek je stick in of kies je stick-sleutel.');
+    if (!name.trim()) return setError('Vul je gebruikersnaam in.');
     if (!pw) return setError('Vul je wachtwoord in.');
     setBusy(true);
     try {
-      const unlocked = await unlockWithPassword(header, pw, stick);
-      await openVault(header, unlocked, stick);
+      if (stick) {
+        if (!sameUser(header, name)) throw new Error('Gebruikersnaam of wachtwoord klopt niet.');
+        const unlocked = await unlockWithPassword(header, pw, stick);
+        const h = header.wraps.pwUser ? header : await addUserWrap(header, unlocked, pw);
+        if (h !== header) saveHeader(h);
+        await openVault(h, unlocked, stick);
+      } else {
+        const unlocked = await unlockWithUser(header, name, pw);
+        await openVault(header, unlocked, null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ontgrendelen mislukt.');
       setBusy(false);
@@ -377,23 +385,23 @@ export default function LockScreen({ reason }: { reason?: string }) {
             )}
             {step === 'unlock' && header && (
               <>
-                <h2>Ontgrendel je kluis</h2>
-                <div className={`lf ${stick ? 'ok' : 'disabled'}`}>
-                  <Usb size={16} />
-                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {stick ? `Stick ${stick.stickId} herkend` : stickNeedsPermission ? 'Stick gevonden, toegang nodig' : 'Geen stick gevonden'}
-                  </span>
-                  <button type="button" className="lf-btn" onClick={connectStick}>
-                    {stick ? 'Wijzig' : stickNeedsPermission ? 'Verbinden' : 'Kiezen'}
-                  </button>
+                <h2>Log in met je gebruikersnaam en wachtwoord</h2>
+                <div className="lf">
+                  <CircleUser size={16} />
+                  <input autoFocus placeholder="Je gebruikersnaam" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" />
                 </div>
                 <div className="lf">
                   <KeyRound size={16} />
-                  <input type="password" autoFocus placeholder="Je wachtwoord" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+                  <input type="password" placeholder="Je wachtwoord" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+                </div>
+                <div className="stick-line">
+                  <Usb size={14} />
+                  <span>{stick ? `Stick ${stick.stickId} herkend` : stickNeedsPermission ? 'Stick gevonden, toegang nodig' : 'Geen stick (niet nodig)'}</span>
+                  <button type="button" onClick={connectStick}>{stick ? 'Wijzig' : stickNeedsPermission ? 'Verbinden' : 'Stick kiezen'}</button>
                 </div>
                 {error && <div className="lock-error">{error}</div>}
                 <button className="lbtn" type="submit" disabled={busy}>
-                  {busy ? 'Ontgrendelen…' : 'Ontgrendelen'}
+                  {busy ? 'Inloggen…' : 'Inloggen'}
                 </button>
                 <div className="divider">
                   <span>of</span>
@@ -424,7 +432,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
             <div className="modal-head"><h3>Voorwaarden</h3></div>
             <div className="modal-body">
               <p>Intranet is alleen voor jou. Je gegevens worden versleuteld met AES-256-GCM en opgeslagen in je eigen iCloud Drive (en in deze browser). Op de USB-stick staat alleen je sleutel.</p>
-              <p>Zonder je stick en je wachtwoord (of je wachtwoordsleutel) kan niemand je kluis openen, ook wij niet. Ben je ze allebei kwijt, dan is je kluis niet meer te openen. Bewaar dus een reservekopie van de stick-sleutel.</p>
+              <p>Zonder je gebruikersnaam en wachtwoord (of je stick met wachtwoordsleutel) kan niemand je kluis openen, ook wij niet. Ben je je wachtwoord kwijt, dan opent alleen je stick met je wachtwoordsleutel de kluis nog. Bewaar dus een reservekopie van de stick-sleutel.</p>
             </div>
             <div className="modal-foot"><button className="btn primary" onClick={() => setTerms(false)}>Sluiten</button></div>
           </div>

@@ -18,12 +18,12 @@ export function go(path: string) {
   location.hash = `#/${path}`;
 }
 
-export function PageHead({ title, crumb, actions }: { title: string; crumb?: string; actions?: ReactNode }) {
+export function PageHead({ title, crumb, actions, band }: { title: string; crumb?: string; actions?: ReactNode; band?: boolean }) {
   useEffect(() => {
     document.title = `${title} - Intranet`;
   }, [title]);
   return (
-    <div className="page-head">
+    <div className={`page-head ${band ? 'band' : ''}`}>
       <div>
         {crumb !== undefined && (
           <div className="crumbs">

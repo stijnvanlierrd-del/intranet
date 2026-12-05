@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Link2, Plus, Printer, RefreshCw, SkipForward, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Link2, Maximize2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, User, UserX, Users, X } from 'lucide-react';
 import EventModal, { VerantwoordForm } from '../components/EventModal';
 import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
 import { deadlinesOn, Occ, occurrences, openVerantwoordingen } from '../lib/agenda';
@@ -9,7 +9,7 @@ import { toast, update, useData } from '../lib/store';
 import { Settings } from '../lib/types';
 
 type View = Settings['agendaView'];
-const PX = 1.4;
+const PX = 66.5 / 60;
 
 function layout(evs: Occ[]): Map<string, { col: number; cols: number }> {
   const res = new Map<string, { col: number; cols: number }>();
@@ -262,6 +262,7 @@ function AgendaMain() {
   const [cursor, setCursor] = useState(today());
   const view: View = (['dag', 'schoolweek', 'week', 'maand'] as View[]).includes(route[1] as View) ? (route[1] as View) : d.settings.agendaView;
   const [occ, setOcc] = useState<Occ | null>(null);
+  const [pop, setPop] = useState<{ occ: Occ; rect: DOMRect } | null>(null);
   const [newAt, setNewAt] = useState<{ date: string; start?: string; end?: string } | null>(null);
   const [cals, setCals] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -317,18 +318,19 @@ function AgendaMain() {
     return `${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`;
   })();
 
-  const cols = `56px repeat(${days.length}, minmax(${view === 'dag' ? 0 : 110}px, 1fr))`;
+  const cols = `46px repeat(${days.length}, minmax(${view === 'dag' ? 0 : 110}px, 1fr))`;
 
   return (
     <>
       <PageHead
         title="Agenda"
         crumb="Agenda"
+        band
         actions={
           <>
             {open > 0 && (
               <button className="btn" onClick={() => go('agenda/verantwoorden')}>
-                <span className="pill orange">{open}</span> te verantwoorden
+                <span className="pill orange">{open}</span> verantwoorden
               </button>
             )}
             <button className="btn outline" onClick={() => window.print()}>
@@ -340,49 +342,33 @@ function AgendaMain() {
           </>
         }
       />
+      <button className="cal-tab" onClick={() => setCals(true)} title="Agenda's tonen en koppelen" aria-label="Agenda's">
+        <CalendarDays size={14} />
+      </button>
       <div className="cal-toolbar">
-        <button className="btn outline" onClick={() => setCursor(t)}>Vandaag</button>
-        <button className="btn ghost icon" onClick={() => step(-1)} aria-label="Vorige">
+        <button className="m-today" onClick={() => setCursor(t)}>Vandaag</button>
+        <button className="m-arrow" onClick={() => step(-1)} aria-label="Vorige">
           <ChevronLeft size={22} />
         </button>
-        <button className="btn ghost icon" onClick={() => step(1)} aria-label="Volgende">
+        <button className="m-arrow" onClick={() => step(1)} aria-label="Volgende">
           <ChevronRight size={22} />
         </button>
         <span className="month">{monthTitle}</span>
         {view !== 'maand' && <span className="week-pill">week {isoWeek(days[0])}</span>}
         <span style={{ flex: 1 }} />
-        <button className="btn" onClick={() => setCals(true)}>
-          <CalendarDays size={16} /> Agenda's
-        </button>
-        <select className="select" style={{ width: 170, height: 42 }} value={view} onChange={(e) => setView(e.target.value as View)}>
+        <select className="select m-view" value={view} onChange={(e) => setView(e.target.value as View)}>
           <option value="dag">Dag</option>
           <option value="schoolweek">Schoolweek</option>
           <option value="week">Week</option>
           <option value="maand">Maand</option>
         </select>
       </div>
-      <div className="row small" style={{ marginBottom: 10 }}>
-        {d.calendars.map((c) => (
-          <label key={c.id} className="check">
-            <input
-              type="checkbox"
-              checked={c.visible}
-              onChange={() => update((dd) => {
-                const x = dd.calendars.find((y) => y.id === c.id);
-                if (x) x.visible = !x.visible;
-              })}
-              style={{ accentColor: c.color }}
-            />
-            {c.name}
-          </label>
-        ))}
-      </div>
       {view === 'maand' ? (
         <MonthView cursor={cursor} onPick={(day) => { setCursor(day); setView('dag'); }} />
       ) : (
         <div className="card cal">
           <div style={{ overflowX: 'auto' }}>
-            <div style={{ minWidth: view === 'dag' ? 0 : days.length * 110 + 56 }}>
+            <div style={{ minWidth: view === 'dag' ? 0 : days.length * 110 + 46 }}>
               <div className="cal-head" style={{ gridTemplateColumns: cols }}>
                 <div style={{ borderLeft: 0 }} />
                 {days.map((day) => (
@@ -439,21 +425,21 @@ function AgendaMain() {
                           const color = o.appt.isLesson ? 'var(--lesson-line)' : o.cal?.color ?? 'var(--blue)';
                           const v = d.verantwoordingen[o.key];
                           const hw = d.school.filter((s) => s.date === o.date && s.subject === (o.appt.subject ?? o.appt.title));
-                          const h = Math.max(22, (toMin(o.end) - toMin(o.start)) * PX - 3);
+                          const h = Math.max(22, (toMin(o.end) - toMin(o.start)) * PX - 5);
                           return (
                             <button
                               key={o.key}
-                              className={`ev ${o.cancelled ? 'cancelled' : ''}`}
+                              className={`ev ${o.cancelled ? 'cancelled' : ''} ${pop?.occ.key === o.key ? 'sel' : ''}`}
                               style={{
                                 top: (toMin(o.start) - startMin) * PX + 1,
                                 height: h,
                                 left: `calc(${(l.col / l.cols) * 100}% + 4px)`,
-                                width: `calc(${100 / l.cols}% - 8px)`,
+                                width: `calc(${100 / l.cols}% - ${l.cols > 1 ? 6 : 12}px)`,
                                 right: 'auto',
                                 borderLeftColor: color,
                                 background: o.appt.isLesson ? undefined : `color-mix(in srgb, ${o.cal?.color ?? '#1f97f9'} 14%, white)`,
                               }}
-                              onClick={() => setOcc(o)}
+                              onClick={(e) => setPop({ occ: o, rect: e.currentTarget.getBoundingClientRect() })}
                               title={`${o.appt.title} ${o.start}-${o.end}`}
                             >
                               <div className="t">
@@ -467,14 +453,19 @@ function AgendaMain() {
                                 </div>
                               )}
                               <span className="flags">
-                                {hw.length > 0 && (
-                                  <span className="flag" style={{ background: hw.some((x) => x.kind === 'toets') ? 'var(--orange)' : 'var(--blue-2)' }}>
-                                    <BookOpen size={11} />
+                                {v && v.status !== 'aanwezig' && (
+                                  <span className="flag abs" title={v.status}>
+                                    <UserX size={12} />
                                   </span>
                                 )}
-                                {v && (
-                                  <span className="flag" style={{ background: v.status === 'aanwezig' ? 'var(--green)' : 'var(--red)' }} title={v.status}>
-                                    {v.status === 'aanwezig' ? <Check size={11} /> : <X size={11} />}
+                                {v && v.status === 'aanwezig' && (
+                                  <span className="flag ok" title="aanwezig">
+                                    <Check size={11} />
+                                  </span>
+                                )}
+                                {hw.length > 0 && (
+                                  <span className={`flag ${hw.some((x) => x.kind === 'toets') ? 'toets' : 'hw'}`} title={hw.map((x) => x.title).join(', ')}>
+                                    <NotebookText size={12} />
                                   </span>
                                 )}
                               </span>
@@ -490,9 +481,92 @@ function AgendaMain() {
           </div>
         </div>
       )}
+      {pop && <LessonPopover occ={pop.occ} rect={pop.rect} onClose={() => setPop(null)} onExpand={() => { setOcc(pop.occ); setPop(null); }} />}
       {occ && <EventModal occ={occ} onClose={() => setOcc(null)} />}
       {newAt && <EventModal newAt={newAt} onClose={() => setNewAt(null)} />}
       {cals && <Calendars onClose={() => setCals(false)} />}
+    </>
+  );
+}
+
+const STATUS_TEXT: Record<string, string> = { absent: 'absent', 'te laat': 'te laat', uitgestuurd: 'uitgestuurd', aanwezig: 'aanwezig' };
+
+function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DOMRect; onClose: () => void; onExpand: () => void }) {
+  const d = useData();
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  const W = Math.min(390, window.innerWidth - 16);
+  const leftSide = rect.left - W - 12 >= 8;
+  const left = leftSide ? rect.left - W - 12 : Math.min(rect.right + 12, window.innerWidth - W - 8);
+  const top = Math.max(8, Math.min(rect.top - 70, window.innerHeight - 440));
+  const arrowTop = Math.max(16, Math.min(rect.top + rect.height / 2 - top, 400));
+  const v = d.verantwoordingen[o.key];
+  const persons = o.appt.personIds.map((id) => d.persons.find((p) => p.id === id)).filter((p) => p !== undefined);
+  const tasks = d.school.filter((s) => s.date === o.date && s.subject === (o.appt.subject ?? o.appt.title));
+  const day = parseIso(o.date);
+  const dayText = `${fmtLong(o.date).split(' ')[0]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+  return (
+    <>
+      <div className="pop-scrim" onClick={onClose} />
+      <div className="lesson-pop" style={{ left, top, width: W }} role="dialog" aria-label={o.appt.title}>
+        <span className={`pop-arrow ${leftSide ? 'right' : 'left'}`} style={{ top: arrowTop }} />
+        <div className="pop-head">
+          {o.lesNr && o.appt.isLesson ? <span className="nr">{o.lesNr}</span> : null}
+          <h3>{o.appt.title}</h3>
+          <button className="pop-icon" onClick={onExpand} aria-label="Uitvouwen" title="Alles bekijken en verantwoorden">
+            <Maximize2 size={18} />
+          </button>
+          <button className="pop-icon" onClick={onClose} aria-label="Sluiten">
+            <X size={20} />
+          </button>
+        </div>
+        <div className="pop-chips">
+          {persons.map((p) => (
+            <span key={p.id} className="pop-chip"><User size={13} /> {p.name}</span>
+          ))}
+          {o.cal && <span className="pop-chip"><Users size={13} /> {o.cal.name}</span>}
+        </div>
+        {o.cancelled && (
+          <div className="pop-alert"><TriangleAlert size={18} /><div>Deze les vervalt</div></div>
+        )}
+        {v && v.status !== 'aanwezig' && (
+          <div className="pop-alert">
+            <TriangleAlert size={18} />
+            <div>
+              Je was deze les {v.status === 'absent' ? `${v.geoorloofd ? 'geoorloofd' : 'ongeoorloofd'} ` : ''}{STATUS_TEXT[v.status]}
+              {(v.reden || v.notitie) && <div>{v.reden || v.notitie}</div>}
+            </div>
+          </div>
+        )}
+        <div className="pop-sep" />
+        <div className="pop-row"><Clock size={18} /> {dayText} • {shortTime(o.start)} - {shortTime(o.end)}</div>
+        {o.appt.location && <div className="pop-row"><MapPin size={18} /> {o.appt.location}</div>}
+        {!v && o.appt.isLesson && o.date <= today() && (
+          <div className="pop-row"><Check size={18} /> <button className="linkbtn" onClick={onExpand}>Nog niet verantwoord: nu verantwoorden</button></div>
+        )}
+        {(tasks.length > 0 || o.appt.note) && <div className="pop-sep" />}
+        {tasks.length > 0 && (
+          <>
+            <div className="pop-label">Taak</div>
+            {tasks.map((x) => (
+              <div key={x.id} className="pop-task-row">
+                <NotebookText size={22} />
+                <button className="pop-task" onClick={() => go('school')}>
+                  <span>
+                    <span className={`hw-pill ${x.kind === 'toets' ? 'toets' : ''}`}><NotebookText size={12} /> {x.kind === 'toets' ? 'Toets' : 'Huiswerk'}</span>
+                    <span className="pop-task-t">{x.title}</span>
+                  </span>
+                  <ChevronRight size={20} />
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+        {o.appt.note && <p className="pop-note">{o.appt.note}</p>}
+      </div>
     </>
   );
 }

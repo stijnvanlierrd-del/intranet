@@ -11,6 +11,7 @@ export interface Header {
   stickLabel: string;
   wraps: {
     pwStick: Sealed;
+    pwUser?: Sealed;
     passkeyStick?: Sealed;
     passkeyOnly?: Sealed;
   };
@@ -95,6 +96,35 @@ async function kekFor(parts: Bytes[], info: string): Promise<CryptoKey> {
   return deriveKek(parts, info);
 }
 
+function userId(name: string): Bytes {
+  return new TextEncoder().encode(name.trim().toLowerCase());
+}
+
+async function userKek(name: string, pw: Bytes, serverPart: Bytes): Promise<CryptoKey> {
+  return kekFor([pw, userId(name), serverPart], 'gebruiker+wachtwoord');
+}
+
+export function sameUser(header: Header, name: string): boolean {
+  return header.name.trim().toLowerCase() === name.trim().toLowerCase();
+}
+
+export async function unlockWithUser(header: Header, name: string, password: string): Promise<Unlocked> {
+  if (!sameUser(header, name)) throw new Error('Gebruikersnaam of wachtwoord klopt niet.');
+  if (!header.wraps.pwUser) throw new Error('Log één keer in met je stick, dan kan het daarna met alleen je gebruikersnaam en wachtwoord.');
+  const pw = await passwordBits(password, unb64(header.salt));
+  try {
+    const raw = await unseal(await userKek(header.name, pw, unb64(header.serverPart)), header.wraps.pwUser);
+    return { raw, key: await importVaultKey(raw) };
+  } catch {
+    throw new Error('Gebruikersnaam of wachtwoord klopt niet.');
+  }
+}
+
+export async function addUserWrap(header: Header, unlocked: Unlocked, password: string): Promise<Header> {
+  const pw = await passwordBits(password, unb64(header.salt));
+  return { ...header, wraps: { ...header.wraps, pwUser: await seal(await userKek(header.name, pw, unb64(header.serverPart)), unlocked.raw) } };
+}
+
 export async function createVault(name: string, password: string, stickLabel: string): Promise<{ header: Header; stick: StickKey; unlocked: Unlocked }> {
   const salt = random(16);
   const serverPart = random(32);
@@ -111,7 +141,7 @@ export async function createVault(name: string, password: string, stickLabel: st
     serverPart: b64(serverPart),
     stickId,
     stickLabel,
-    wraps: { pwStick: await seal(kek, raw) },
+    wraps: { pwStick: await seal(kek, raw), pwUser: await seal(await userKek(name, pw, serverPart), raw) },
   };
   const stick: StickKey = { type: 'intranet-stick', stickId, secret: b64(stickSecret), label: stickLabel };
   return { header, stick, unlocked: { raw, key: await importVaultKey(raw) } };
@@ -133,7 +163,11 @@ export async function changePassword(header: Header, unlocked: Unlocked, stick: 
   const salt = random(16);
   const pw = await passwordBits(password, salt);
   const kek = await kekFor([pw, unb64(stick.secret), unb64(header.serverPart)], 'wachtwoord+stick');
-  return { ...header, salt: b64(salt), wraps: { ...header.wraps, pwStick: await seal(kek, unlocked.raw) } };
+  return {
+    ...header,
+    salt: b64(salt),
+    wraps: { ...header.wraps, pwStick: await seal(kek, unlocked.raw), pwUser: await seal(await userKek(header.name, pw, unb64(header.serverPart)), unlocked.raw) },
+  };
 }
 
 interface PrfResults {
