@@ -10,6 +10,7 @@ import './styles.css';
 import './cijfers.css';
 import './magister.css';
 import './kleuren.css';
+import './home.css';
 import App from './App';
 
 createRoot(document.getElementById('root') as HTMLElement).render(

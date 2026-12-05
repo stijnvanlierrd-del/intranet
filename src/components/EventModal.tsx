@@ -5,7 +5,7 @@ import { fmtLong, relDay, today, uid } from '../lib/dates';
 import { SUBJECTS } from '../lib/seed';
 import { toast, update, useData } from '../lib/store';
 import { Appointment, PersonRole, PresenceStatus, Repeat, REPEAT_LABEL, Verantwoording } from '../lib/types';
-import { Field, go, Modal, WriteArea } from './ui';
+import { Field, go, Modal, TimeInput, WriteArea } from './ui';
 
 const STATUSES: PresenceStatus[] = ['aanwezig', 'te laat', 'absent', 'uitgestuurd'];
 const REASONS = ['', 'Ziek', 'Vrijstelling', 'Dokter of tandarts', 'Familie', 'Te laat opgestaan', 'Vervoer', 'Overig'];
@@ -261,10 +261,10 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
               <input className="input" type="date" value={a.date} onChange={(e) => set({ date: e.target.value })} />
             </Field>
             <Field label="Van">
-              <input className="input" type="time" value={a.start} onChange={(e) => set({ start: e.target.value })} />
+              <TimeInput className="input" value={a.start} onChange={(e) => set({ start: e.target.value })} />
             </Field>
             <Field label="Tot">
-              <input className="input" type="time" value={a.end} onChange={(e) => set({ end: e.target.value })} />
+              <TimeInput className="input" value={a.end} onChange={(e) => set({ end: e.target.value })} />
             </Field>
           </div>
           <div className="grid3">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ListChecks, Pin, Plus, Search, Sparkles, Trash2, Type, Wand2 } from 'lucide-react';
-import { AiBox, Card, Empty, Field, Modal, PageHead, WriteHelp } from '../components/ui';
+import { AiBox, Card, Empty, Field, Modal, PageHead } from '../components/ui';
 import { expand, extractTasks, improve, summarize, titleFor } from '../lib/ai';
 import { fmtShort, today, uid } from '../lib/dates';
 import { toast, update, useData } from '../lib/store';
@@ -54,7 +54,6 @@ function Editor({ n, onClose }: { n: Note; onClose: () => void }) {
         </Field>
       </div>
       <textarea className="textarea" style={{ minHeight: 220 }} value={x.body} onChange={(e) => setX({ ...x, body: e.target.value })} placeholder="Schrijf je notitie…" autoFocus={!n.body} />
-      <WriteHelp value={x.body} onChange={(v) => setX({ ...x, body: v })} />
       <div className="row">
         <button className="btn sm" onClick={() => setOut({ label: 'Samenvatting', text: summarize(x.body) })}>
           <Sparkles size={14} /> Samenvatten

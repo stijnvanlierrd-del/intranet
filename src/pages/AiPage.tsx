@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Database, MessageSquarePlus, Send, ShieldCheck, Trash2 } from 'lucide-react';
-import { Card, Empty, PageHead, WriteHelp } from '../components/ui';
+import { Card, Empty, PageHead } from '../components/ui';
 import { answer } from '../lib/ai';
 import { fmtShort, uid } from '../lib/dates';
 import { update, useData } from '../lib/store';
@@ -145,7 +145,6 @@ export default function AiPage() {
                 <Send size={16} />
               </button>
             </div>
-            <WriteHelp value={q} onChange={setQ} />
           </div>
         </Card>
       </div>

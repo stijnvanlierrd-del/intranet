@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, ClipboardCheck, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
-import { AiBox, Card, Empty, Field, Modal, PageHead, Stars, WriteArea } from '../components/ui';
+import { AiBox, Card, Empty, Field, Modal, PageHead, Stars, TimeInput, WriteArea } from '../components/ui';
 import { planDay, studyPlan } from '../lib/ai';
 import { repeatsOn } from '../lib/agenda';
 import { addDays, capital, fmtLong, nowTime, relDay, toMin, today, uid } from '../lib/dates';
@@ -172,10 +172,10 @@ export default function Planner() {
                 </select>
               </Field>
               <Field label="Van">
-                <input className="input" type="time" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
+                <TimeInput className="input" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
               </Field>
               <Field label="Tot">
-                <input className="input" type="time" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />
+                <TimeInput className="input" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />
               </Field>
             </div>
             <div className="grid2" style={{ marginTop: 12 }}>
@@ -229,7 +229,7 @@ export default function Planner() {
               </>
             )}
             <Field label="Begintijd per dag">
-              <input className="input" type="time" value={custom.start} onChange={(e) => setCustom({ ...custom, start: e.target.value })} />
+              <TimeInput className="input" value={custom.start} onChange={(e) => setCustom({ ...custom, start: e.target.value })} />
             </Field>
             <button className="btn primary" onClick={makePlan}>
               <Sparkles size={16} /> Maak leerplan

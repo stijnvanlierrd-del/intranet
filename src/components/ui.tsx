@@ -1,6 +1,5 @@
-import { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { CSSProperties, ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { ChevronRight, Home, Sparkles, X } from 'lucide-react';
-import { expand, formal, improve, shorter } from '../lib/ai';
 import { grade } from '../lib/dates';
 
 export function useRoute(): string[] {
@@ -113,40 +112,10 @@ export function WriteArea({ value, onChange, placeholder, rows = 4 }: { value: s
   return (
     <div>
       <textarea className="textarea" rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-      <WriteHelp value={value} onChange={onChange} />
     </div>
   );
 }
 
-export function WriteHelp({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [prev, setPrev] = useState<string | null>(null);
-  const apply = (fn: (s: string) => string) => {
-    if (!value.trim()) return;
-    setPrev(value);
-    onChange(fn(value));
-  };
-  return (
-    <div className="writehelp">
-      <button type="button" onClick={() => apply(improve)}>
-        <Sparkles size={12} /> Verbeteren
-      </button>
-      <button type="button" onClick={() => apply(shorter)}>Korter</button>
-      <button type="button" onClick={() => apply(formal)}>Formeel</button>
-      <button type="button" onClick={() => apply(expand)}>Uitbreiden</button>
-      {prev !== null && (
-        <button
-          type="button"
-          onClick={() => {
-            onChange(prev);
-            setPrev(null);
-          }}
-        >
-          Ongedaan maken
-        </button>
-      )}
-    </div>
-  );
-}
 
 export function GradeCell({ value }: { value: number | null | undefined }) {
   const cls = value === null || value === undefined ? 'none' : value < 5.5 ? 'low' : value < 6.6 ? 'mid' : 'high';
@@ -199,4 +168,45 @@ export function download(name: string, content: string | Blob, type = 'text/plai
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function normTime(raw: string): string | null {
+  const s = raw.trim().replace(/[.,h]/g, ':');
+  const m = s.match(/^(\d{1,2})(?::?(\d{2}))?$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
+
+export function TimeInput({ value, onChange, className, style }: { value: string; onChange: (e: { target: { value: string } }) => void; className?: string; style?: CSSProperties }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <input
+      className={className}
+      style={style}
+      type="text"
+      inputMode="numeric"
+      placeholder="uu:mm"
+      maxLength={5}
+      value={text}
+      onChange={(e) => {
+        const v = e.target.value.replace(/[^\d:.]/g, '');
+        setText(v);
+        if (/^\d{2}:\d{2}$/.test(v)) {
+          const n = normTime(v);
+          if (n) onChange({ target: { value: n } });
+        }
+      }}
+      onBlur={() => {
+        const n = normTime(text);
+        if (n) {
+          setText(n);
+          if (n !== value) onChange({ target: { value: n } });
+        } else setText(value);
+      }}
+    />
+  );
 }

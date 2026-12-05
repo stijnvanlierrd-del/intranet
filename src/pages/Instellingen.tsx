@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Cloud, Download, Fingerprint, HardDrive, KeyRound, Lock, Plus, RotateCcw, Trash2, Upload, UserPlus } from 'lucide-react';
-import { Card, download, Empty, Field, PageHead } from '../components/ui';
+import { Card, download, Empty, Field, PageHead, TimeInput } from '../components/ui';
 import { unsealJson } from '../lib/crypto';
 import { fmtDM, iso, uid } from '../lib/dates';
 import { DEFAULT_SETTINGS, SUBJECTS } from '../lib/seed';
@@ -23,7 +23,7 @@ const ROLES: PersonRole[] = ['docent', 'mentor', 'klasgenoot', 'ouder', 'anders'
 function when(v: string | false | undefined): string {
   if (v === false) return 'niet verbonden';
   if (!v) return 'nog niet opgeslagen';
-  return `opgeslagen om ${new Date(v).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  return `opgeslagen om ${new Date(v).toLocaleTimeString('nl-NL', { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
 }
 
 function setS(fn: (s: Settings) => void) {
@@ -82,8 +82,8 @@ function Lestijden() {
             {s.lessons.map((l, i) => (
               <tr key={i}>
                 <td><b>{l.nr}</b></td>
-                <td><input className="input" type="time" style={{ height: 32 }} value={l.start} onChange={(e) => setS((x) => { x.lessons[i].start = e.target.value; })} /></td>
-                <td><input className="input" type="time" style={{ height: 32 }} value={l.end} onChange={(e) => setS((x) => { x.lessons[i].end = e.target.value; })} /></td>
+                <td><TimeInput className="input" style={{ height: 32 }} value={l.start} onChange={(e) => setS((x) => { x.lessons[i].start = e.target.value; })} /></td>
+                <td><TimeInput className="input" style={{ height: 32 }} value={l.end} onChange={(e) => setS((x) => { x.lessons[i].end = e.target.value; })} /></td>
                 <td>
                   <button className="btn sm icon ghost danger" aria-label="Lesuur verwijderen" onClick={() => setS((x) => {
                     x.lessons.splice(i, 1);
@@ -116,8 +116,8 @@ function Lestijden() {
           {s.breaks.map((b, i) => (
             <li key={i} style={{ flexWrap: 'wrap' }}>
               <input className="input" style={{ height: 32, flex: '1 1 100%' }} value={b.label} onChange={(e) => setS((x) => { x.breaks[i].label = e.target.value; })} />
-              <input className="input" type="time" style={{ height: 32, flex: 1 }} value={b.start} onChange={(e) => setS((x) => { x.breaks[i].start = e.target.value; })} />
-              <input className="input" type="time" style={{ height: 32, flex: 1 }} value={b.end} onChange={(e) => setS((x) => { x.breaks[i].end = e.target.value; })} />
+              <TimeInput className="input" style={{ height: 32, flex: 1 }} value={b.start} onChange={(e) => setS((x) => { x.breaks[i].start = e.target.value; })} />
+              <TimeInput className="input" style={{ height: 32, flex: 1 }} value={b.end} onChange={(e) => setS((x) => { x.breaks[i].end = e.target.value; })} />
               <button className="btn sm icon ghost danger" aria-label="Pauze verwijderen" onClick={() => setS((x) => { x.breaks.splice(i, 1); })}>
                 <Trash2 size={14} />
               </button>
