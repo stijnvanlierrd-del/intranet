@@ -1,0 +1,107 @@
+/* Rustig palet over de strakke Magister-look: alles blauw.
+   Oranje alleen voor het merkpuntje, tellers en toetsen; rood alleen voor onvoldoendes en fouten. */
+
+:root {
+  --green: #2f6bbc;
+  --yellow: #4f74a6;
+  --red: #c63d3a;
+  --g-ink: #25292f;
+  --g-blue: #4995f2;
+  --g-blue-deep: #2f6bbc;
+  --m-green: #e0eefc;
+}
+
+.avatar.ok,
+.avatar.saving {
+  box-shadow: 0 0 0 2px #cfe3fb;
+}
+
+/* Lessen in de agenda */
+.ev.sel .nr {
+  background: #fff !important;
+  color: var(--g-blue-deep) !important;
+}
+
+.ev .t .title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson-pop {
+  overflow-x: hidden;
+}
+
+.pop-arrow {
+  display: none;
+}
+
+.flag.ok {
+  border-color: var(--g-blue-deep);
+  color: var(--g-blue-deep);
+}
+
+.flag.abs {
+  background: #6a7d98;
+  border-color: #6a7d98;
+}
+
+/* Pillen */
+.pill.green {
+  background: var(--g-blue-deep);
+  color: #fff;
+}
+
+.pill.orange {
+  background: #fdeedd;
+  color: #a85414;
+}
+
+.pill.red {
+  background: #f9e6e5;
+  color: var(--red);
+}
+
+.todo-card .circle.on {
+  background: var(--g-blue-deep);
+  border-color: var(--g-blue-deep);
+}
+
+.toast.ok {
+  border-left-color: var(--g-blue);
+}
+
+/* Cijfers */
+.cf-grid tbody td.gem {
+  background: #e0eefc;
+}
+
+.cf-grid tbody td.low {
+  color: var(--red);
+}
+
+.gcell.high {
+  background: #e0eefc;
+  color: var(--g-blue-deep);
+}
+
+.gcell.mid {
+  background: #eef1f5;
+  color: #3f5374;
+}
+
+.gcell.low {
+  background: #f9e6e5;
+  color: var(--red);
+}
+
+td.hot {
+  background: #f9e6e5 !important;
+  color: var(--red);
+}
+
+/* Geen glazen illustratie op het inlogscherm */
+.lock .lock-art {
+  display: none !important;
+}
