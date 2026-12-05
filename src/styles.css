@@ -278,7 +278,7 @@ h4 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 24px 0 22px;
+  margin: 23px 0 26px;
   font-size: 14px;
   color: var(--ink);
 }
@@ -317,6 +317,7 @@ h4 {
   height: 60px;
   padding: 24px;
   display: flex;
+  align-items: center;
   gap: 16px;
   font-size: 14px;
   position: relative;
