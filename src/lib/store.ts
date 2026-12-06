@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { sealJson } from './crypto';
 import { Header, removeVaultFromDir, saveHeader, saveVaultFile, StickKey, Unlocked, VaultFile } from './vault';
 import { VaultData } from './types';
+import { EXT } from './mode';
 
 export interface SyncState {
   local?: string;
@@ -121,6 +122,13 @@ export async function persistNow(): Promise<void> {
   const payload = await sealJson(s.unlocked.key, d);
   const file: VaultFile = { header: s.header, payload, updatedAt: d.updatedAt };
   const now = new Date().toISOString();
+  if (EXT) {
+    const ok = await saveVaultFile('stickDir', file);
+    sync = { ...sync, saving: false, stick: ok ? now : false, icloud: false };
+    emit();
+    if (!ok) toast('Niet opgeslagen: steek je USB-stick erin en geef toegang.', 'fout');
+    return;
+  }
   await saveVaultFile('local', file);
   const icloud = await saveVaultFile('icloudDir', file);
   if (icloud) await removeVaultFromDir('stickDir');

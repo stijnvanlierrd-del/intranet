@@ -1,3 +1,4 @@
+import { EXT } from '../lib/mode';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { CircleUser, Cloud, Fingerprint, KeyRound, ShieldCheck, Usb } from 'lucide-react';
 import { greeting } from '../lib/dates';
@@ -53,6 +54,10 @@ function Art() {
 }
 
 async function openVault(header: Header, unlocked: Unlocked, stick: StickKey | null) {
+  if (EXT) {
+    const dir = await getDir('stickDir');
+    if (!dir || !(await dirReady(dir, true))) throw new Error('Steek je USB-stick erin en kies hem met "Stick kiezen". Al je gegevens staan op de stick.');
+  }
   const { file, source, all } = await newestCopy();
   let data: VaultData;
   if (file) {
@@ -61,7 +66,7 @@ async function openVault(header: Header, unlocked: Unlocked, stick: StickKey | n
     data = seedVault(header.name);
   }
   openSession({ header, unlocked, stick }, data, source || 'nieuw');
-  const stale = all.some((c) => c.updatedAt !== file?.updatedAt) || all.length < 3;
+  const stale = all.some((c) => c.updatedAt !== file?.updatedAt) || all.length < (EXT ? 1 : 3);
   if (stale) scheduleSave(200);
 }
 
@@ -186,15 +191,15 @@ export default function LockScreen({ reason }: { reason?: string }) {
       return;
     }
     try {
-      const dir = await pickFolder('intranet-icloud');
-      await setDir('icloudDir', dir);
-      const file = await readVaultFile('icloudDir');
+      const dir = await pickFolder(EXT ? 'stick' : 'intranet-icloud');
+      await setDir(EXT ? 'stickDir' : 'icloudDir', dir);
+      const file = await readVaultFile(EXT ? 'stickDir' : 'icloudDir');
       if (!file?.header) {
-        setError('In deze map staat geen kluis. Kies je Intranet-map in iCloud Drive.');
+        setError(EXT ? 'Op deze stick staat geen kluis. Kies je USB-stick.' : 'In deze map staat geen kluis. Kies je Intranet-map in iCloud Drive.');
         return;
       }
       saveHeader(file.header);
-      await saveVaultFile('local', file);
+      if (!EXT) await saveVaultFile('local', file);
       setHeader(file.header);
       setStep('unlock');
       setError(file.header.passkey ? 'Kluis gevonden. Log in met je wachtwoordsleutel of je wachtwoord.' : 'Kluis gevonden. Log in met je wachtwoord.');
@@ -234,7 +239,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
       await keepLogin(created.header.name, pw);
       openSession({ header: created.header, unlocked: created.unlocked, stick: created.stick }, data, 'nieuw');
       const payload = await sealJson(created.unlocked.key, data);
-      await saveVaultFile('local', { header: created.header, payload, updatedAt: data.updatedAt });
+      await saveVaultFile(EXT ? 'stickDir' : 'local', { header: created.header, payload, updatedAt: data.updatedAt });
       scheduleSave(100);
       return;
     }
@@ -341,7 +346,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
                 <h2>Vul je gebruikersnaam in</h2>
                 <div className="lf disabled">
                   <ShieldCheck size={17} fill="currentColor" stroke="#f0f2f5" strokeWidth={2.2} />
-                  <input disabled value="Nieuwe kluis op deze Mac" aria-label="Kluis" />
+                  <input disabled value={EXT ? "Nieuwe kluis op je USB-stick" : "Nieuwe kluis op deze Mac"} aria-label="Kluis" />
                 </div>
                 <div className="lf">
                   <CircleUser size={17} fill="currentColor" stroke="#fff" strokeWidth={2.2} />
@@ -353,7 +358,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
                   <span>of</span>
                 </div>
                 <button className="lbtn outline" type="button" onClick={() => void openExisting()}>
-                  <Fingerprint size={16} /> Inloggen met wachtwoordsleutel
+                  {EXT ? <><Usb size={16} /> Bestaande kluis op stick openen</> : <><Fingerprint size={16} /> Inloggen met wachtwoordsleutel</>}
                 </button>
               </>
             )}
@@ -390,18 +395,22 @@ export default function LockScreen({ reason }: { reason?: string }) {
                     <Usb size={16} /> Stick kiezen en sleutel opslaan
                   </button>
                 ) : null}
-                <button className="lbtn outline" type="button" onClick={downloadKey} style={{ marginBottom: 20 }}>
-                  <KeyRound size={16} /> Sleutelbestand downloaden
-                </button>
+                {!EXT && (
+                  <button className="lbtn outline" type="button" onClick={downloadKey} style={{ marginBottom: 20 }}>
+                    <KeyRound size={16} /> Sleutelbestand downloaden
+                  </button>
+                )}
                 {error && <div className="lock-error">{error}</div>}
-                {canPickFolders() && (
+                {canPickFolders() && !EXT && (
                   <button className={`lbtn outline ${icloudSet ? 'done' : ''}`} type="button" onClick={chooseIcloudFolder} style={{ marginBottom: 20 }}>
                     <Cloud size={16} /> {icloudSet ? 'iCloud Drive-map gekozen' : 'iCloud Drive-map kiezen voor je gegevens'}
                   </button>
                 )}
                 <button className="lbtn" type="submit" disabled={busy}>Naar mijn intranet</button>
                 <p className="lock-note">
-                  {canPickFolders()
+                  {EXT
+                    ? 'Je sleutel en al je gegevens komen versleuteld op de USB-stick. Zonder stick opent het intranet niet.'
+                    : canPickFolders()
                     ? 'Op de stick komt alleen de sleutel. Je gegevens gaan versleuteld naar iCloud Drive (maak daar bijvoorbeeld een map Intranet).'
                     : 'Bewaar het bestand intranet.stick op je USB-stick. Bij het ontgrendelen kies je dat bestand.'}
                 </p>
@@ -424,7 +433,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
                 </label>
                 <div className="stick-line">
                   <Usb size={14} />
-                  <span>{stick ? `Stick ${stick.stickId} herkend` : stickNeedsPermission ? 'Stick gevonden, toegang nodig' : 'Geen stick (niet nodig)'}</span>
+                  <span>{stick ? `Stick ${stick.stickId} herkend` : stickNeedsPermission ? 'Stick gevonden, toegang nodig' : EXT ? 'Geen stick: steek hem erin' : 'Geen stick (niet nodig)'}</span>
                   <button type="button" onClick={connectStick}>{stick ? 'Wijzig' : stickNeedsPermission ? 'Verbinden' : 'Stick kiezen'}</button>
                 </div>
                 {error && <div className="lock-error">{error}</div>}
@@ -475,7 +484,7 @@ export default function LockScreen({ reason }: { reason?: string }) {
           <div className="modal" role="dialog" aria-label="Voorwaarden" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
             <div className="modal-head"><h3>Voorwaarden</h3></div>
             <div className="modal-body">
-              <p>Intranet is alleen voor jou. Je gegevens worden versleuteld met AES-256-GCM en opgeslagen in je eigen iCloud Drive (en in deze browser). Op de USB-stick staat alleen je sleutel.</p>
+              <p>{EXT ? 'Intranet is alleen voor jou. Je gegevens worden versleuteld met AES-256-GCM en staan alleen op je USB-stick, samen met je sleutel. In de browser blijft niets achter.' : 'Intranet is alleen voor jou. Je gegevens worden versleuteld met AES-256-GCM en opgeslagen in je eigen iCloud Drive (en in deze browser). Op de USB-stick staat alleen je sleutel.'}</p>
               <p>Zonder je gebruikersnaam en wachtwoord (of je stick met wachtwoordsleutel) kan niemand je kluis openen, ook wij niet. Ben je je wachtwoord kwijt, dan opent alleen je stick met je wachtwoordsleutel de kluis nog. Bewaar dus een reservekopie van de stick-sleutel.</p>
             </div>
             <div className="modal-foot"><button className="btn primary" onClick={() => setTerms(false)}>Sluiten</button></div>

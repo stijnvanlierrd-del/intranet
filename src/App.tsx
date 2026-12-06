@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import LockScreen from './components/LockScreen';
 import NeonGate from './components/NeonGate';
+import { EXT } from './lib/mode';
 import QuickAdd from './components/QuickAdd';
 import SearchAsk from './components/SearchAsk';
 import { go, useRoute } from './components/ui';
@@ -150,7 +151,7 @@ function Shell() {
     .toUpperCase();
   const unreadCouncil = d.councils.reduce((s, c) => s + c.invites.filter((i) => !i.used).length, 0);
 
-  const saved = sync.icloud ? 'opgeslagen in iCloud Drive' : sync.local ? 'opgeslagen in deze browser' : 'nog niet opgeslagen';
+  const saved = EXT ? (sync.stick ? 'opgeslagen op de USB-stick' : 'nog niet op de stick opgeslagen') : sync.icloud ? 'opgeslagen in iCloud Drive' : sync.local ? 'opgeslagen in deze browser' : 'nog niet opgeslagen';
 
   return (
     <div className={`shell ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
@@ -172,7 +173,7 @@ function Shell() {
         <button className="ab-btn" title="Vergrendelen (⌘⇧L)" aria-label="Vergrendelen" onClick={() => lockWith('')}>
           <Lock size={18} />
         </button>
-        <a className={`avatar ${sync.saving ? 'saving' : sync.icloud ? 'ok' : ''}`} href="#/instellingen" title={`${d.settings.name} · ${saved}`}>
+        <a className={`avatar ${sync.saving ? 'saving' : (EXT ? sync.stick : sync.icloud) ? 'ok' : ''}`} href="#/instellingen" title={`${d.settings.name} · ${saved}`}>
           {initials}
         </a>
         {collapsed && (
@@ -238,7 +239,7 @@ export default function App() {
   const ui = useUi();
   return (
     <>
-      <NeonGate>{data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />}</NeonGate>
+      {EXT ? (data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />) : <NeonGate>{data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />}</NeonGate>}
       <div className="toasts">
         {ui.toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind}`}>

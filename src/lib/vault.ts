@@ -1,5 +1,6 @@
 import { Bytes, b64, deriveKek, importVaultKey, passwordBits, random, seal, Sealed, unb64, unseal } from './crypto';
 import { idb } from './idb';
+import { EXT } from './mode';
 
 export interface Header {
   v: 1;
@@ -371,11 +372,13 @@ export async function readVaultFile(target: 'local' | 'stickDir' | 'icloudDir'):
 }
 
 export async function newestCopy(): Promise<{ file: VaultFile | null; source: string; all: { source: string; updatedAt: string }[] }> {
-  const sources: ['local' | 'stickDir' | 'icloudDir', string][] = [
-    ['local', 'deze browser'],
-    ['icloudDir', 'iCloud Drive'],
-    ['stickDir', 'stick (oude kopie)'],
-  ];
+  const sources: ['local' | 'stickDir' | 'icloudDir', string][] = EXT
+    ? [['stickDir', 'USB-stick']]
+    : [
+        ['local', 'deze browser'],
+        ['icloudDir', 'iCloud Drive'],
+        ['stickDir', 'stick (oude kopie)'],
+      ];
   let best: VaultFile | null = null;
   let bestSource = '';
   const all: { source: string; updatedAt: string }[] = [];

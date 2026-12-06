@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cloud, Download, Fingerprint, HardDrive, KeyRound, Lock, Plus, RotateCcw, Trash2, Upload, UserPlus } from 'lucide-react';
 import { signOut } from '../lib/neon';
+import { EXT } from '../lib/mode';
 import { Card, download, Empty, Field, PageHead, TimeInput } from '../components/ui';
 import { unsealJson } from '../lib/crypto';
 import { fmtDM, iso, uid } from '../lib/dates';
@@ -279,11 +280,11 @@ function Beveiliging() {
             <HardDrive size={18} color="var(--blue)" />
             <span style={{ flex: 1 }}>
               <b>Stick</b> {h.stickLabel} <span className="muted small">({h.stickId})</span>
-              <div className="small muted">Alleen de sleutel staat op de stick, je gegevens niet · {dirs.stick ? `map: ${dirs.stick}` : 'nog geen map gekoppeld'}{s.stick ? ' · sleutel aanwezig' : ' · stick niet ingestoken'}</div>
+              <div className="small muted">{EXT ? `Sleutel en al je gegevens staan op de stick · ${when(sync.stick)} · ` : 'Alleen de sleutel staat op de stick, je gegevens niet · '}{dirs.stick ? `map: ${dirs.stick}` : 'nog geen map gekoppeld'}{s.stick ? ' · sleutel aanwezig' : ' · stick niet ingestoken'}</div>
             </span>
             <button className="btn sm" onClick={() => void chooseStick()} disabled={!canPickFolders()}>Map kiezen</button>
           </li>
-          <li>
+          {!EXT && <li>
             <Cloud size={18} color="var(--blue)" />
             <span style={{ flex: 1 }}>
               <b>iCloud Drive</b> <span className="pill">hier staan je gegevens</span>
@@ -295,15 +296,23 @@ function Beveiliging() {
               )}
               <button className="btn sm" onClick={() => void chooseIcloud()} disabled={!canPickFolders()}>Map kiezen</button>
             </span>
-          </li>
-          <li>
+          </li>}
+          {!EXT && <li>
             <Lock size={18} color="var(--blue)" />
             <span style={{ flex: 1 }}>
               <b>Deze browser</b>
               <div className="small muted">{when(sync.local)} · geopend vanaf {sync.openedFrom ?? 'onbekend'}</div>
             </span>
             <button className="btn sm" onClick={() => void persistNow().then(() => toast('Overal opgeslagen'))}>Nu opslaan</button>
-          </li>
+          </li>}
+          {EXT && <li>
+            <Lock size={18} color="var(--blue)" />
+            <span style={{ flex: 1 }}>
+              <b>Deze browser</b>
+              <div className="small muted">Bewaart geen gegevens. Alles staat op de stick.</div>
+            </span>
+            <button className="btn sm" onClick={() => void persistNow().then(() => toast('Opgeslagen op de stick'))}>Nu opslaan</button>
+          </li>}
         </ul>
         {!canPickFolders() && (
           <p className="small muted" style={{ marginTop: 10 }}>
@@ -364,9 +373,9 @@ function Beveiliging() {
         <button className="btn danger" onClick={() => lock()}>
           <Lock size={16} /> Nu vergrendelen
         </button>
-        <button className="btn outline" style={{ marginLeft: 8 }} onClick={() => { lock(); void signOut(); }}>
+        {!EXT && <button className="btn outline" style={{ marginLeft: 8 }} onClick={() => { lock(); void signOut(); }}>
           Afmelden bij account
-        </button>
+        </button>}
       </Card>
     </div>
   );
