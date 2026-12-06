@@ -69,7 +69,7 @@ export default function LesDetails({ occKey }: { occKey: string }) {
 
   const lessonRow = (x: Occ) => (
     <div className="lesson-row" key={x.key}>
-      <div className="lesson-num">{x.lesNr ?? ''}</div>
+      <div className="lesson-num">{x.lesLabel ?? ''}</div>
       <button className={`lesson ${x.key === o.key ? 'current' : ''} ${x.cancelled ? 'cancelled' : ''}`} onClick={() => go(`agenda/les/${encodeURIComponent(x.key)}`)}>
         <div className="t">{x.appt.title}</div>
         <div className="m">

@@ -1,4 +1,4 @@
-import { addDays, diffDays, nowTime, toMin, today, weekday } from './dates';
+import { addDays, diffDays, fromMin, nowTime, toMin, today, weekday } from './dates';
 import { Appointment, CalendarDef, PlannerSession, Repeat, Settings, VaultData } from './types';
 
 export interface Occ {
@@ -9,6 +9,8 @@ export interface Occ {
   end: string;
   cancelled: boolean;
   lesNr?: number;
+  lesEnd?: number;
+  lesLabel?: string;
   cal?: CalendarDef;
 }
 
@@ -48,6 +50,20 @@ export function lesNr(settings: Settings, start: string): number | undefined {
   return undefined;
 }
 
+export function lesEnd(settings: Settings, start: string, end: string): number | undefined {
+  const first = lesNr(settings, start);
+  if (first === undefined) return undefined;
+  const last = lesNr(settings, fromMin(Math.max(toMin(start), toMin(end) - 1)));
+  return last !== undefined && last > first ? last : first;
+}
+
+export function lesLabel(settings: Settings, start: string, end: string): string | undefined {
+  const first = lesNr(settings, start);
+  if (first === undefined) return undefined;
+  const last = lesEnd(settings, start, end) ?? first;
+  return last > first ? `${first}-${last}` : String(first);
+}
+
 export function plannerAppointment(p: PlannerSession): Appointment {
   return {
     id: `planner-${p.id}`,
@@ -85,6 +101,8 @@ export function occurrences(d: VaultData, from: string, to: string, visibleOnly 
         end: a.end,
         cancelled: a.cancelledDates.includes(day),
         lesNr: lesNr(d.settings, a.start),
+        lesEnd: lesEnd(d.settings, a.start, a.end),
+        lesLabel: lesLabel(d.settings, a.start, a.end),
         cal,
       });
     }

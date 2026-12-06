@@ -170,7 +170,7 @@ export default function Vandaag() {
                     return (
                       <li key={o.key} className={`${past ? 'past' : ''} ${isNow ? 'now' : ''} ${o.cancelled ? 'cancelled' : ''}`}>
                         <span className="h-time">{shortTime(o.start)}</span>
-                        <span className="h-nr">{o.lesNr ?? ''}</span>
+                        <span className="h-nr">{o.lesLabel ?? ''}</span>
                         <button onClick={() => setOcc(o)}>
                           <b>{o.appt.title}</b>
                           <span className="h-meta">

@@ -306,7 +306,7 @@ export default function Afwezigheid() {
                   <tr key={n}>
                     <td className="c"><span className="pill solid">{n}</span></td>
                     {[0, 1, 2, 3, 4].map((i) => {
-                      const o = roster.find((x) => x.date === addDays(weekStart, i) && x.lesNr === n);
+                      const o = roster.find((x) => x.date === addDays(weekStart, i) && x.lesNr !== undefined && x.lesNr <= n && n <= (x.lesEnd ?? x.lesNr));
                       const v = o ? d.verantwoordingen[o.key] : undefined;
                       return (
                         <td key={i}>

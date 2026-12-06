@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Ban, BookOpen, CalendarClock, Check, Trash2, Undo2, UserPlus } from 'lucide-react';
-import { lesNr, Occ } from '../lib/agenda';
+import { lesLabel, Occ } from '../lib/agenda';
 import { fmtLong, relDay, today, uid } from '../lib/dates';
 import { SUBJECTS } from '../lib/seed';
 import { toast, update, useData } from '../lib/store';
@@ -200,7 +200,7 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
     toast(hw.kind === 'toets' ? 'Toets toegevoegd' : 'Huiswerk toegevoegd');
   };
 
-  const nr = lesNr(d.settings, a.start);
+  const nr = lesLabel(d.settings, a.start, a.end);
 
   return (
     <Modal
@@ -230,7 +230,7 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
       {occ && (
         <div className="row small muted">
           <CalendarClock size={15} /> {fmtLong(occ.date)} · {occ.start}–{occ.end}
-          {nr ? <span className="pill">{nr}e lesuur</span> : null}
+          {nr ? <span className="pill">{nr.replace('-', 'e–')}e lesuur</span> : null}
           {cancelled && <span className="pill red">Vervalt</span>}
           {occ.appt.isLesson && d.verantwoordingen[occ.key] && <span className="pill green">Verantwoord: {d.verantwoordingen[occ.key].status}</span>}
         </div>

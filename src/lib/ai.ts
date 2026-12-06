@@ -539,7 +539,7 @@ export function answer(question: string, d: VaultData, useData: boolean): string
       return next ? `Je volgende les ${subject} is ${relDay(next.date)} om ${next.start}${next.appt.location ? ` in ${next.appt.location}` : ''}.` : `Ik vind geen les ${subject} in de komende twee weken.`;
     }
     if (!occ.length) return `${relDay(day)} staat er niets in je agenda.`;
-    return `${relDay(day).charAt(0).toUpperCase() + relDay(day).slice(1)} (${DAYS_LONG[weekday(day)]}):\n${occ.map((o) => `- ${o.lesNr ? `${o.lesNr}e uur ` : ''}${o.start}–${o.end} ${o.appt.title}${o.appt.location ? ` (${o.appt.location})` : ''}`).join('\n')}`;
+    return `${relDay(day).charAt(0).toUpperCase() + relDay(day).slice(1)} (${DAYS_LONG[weekday(day)]}):\n${occ.map((o) => `- ${o.lesLabel ? `${o.lesLabel.replace("-", "e–")}e uur ` : ''}${o.start}–${o.end} ${o.appt.title}${o.appt.location ? ` (${o.appt.location})` : ''}`).join('\n')}`;
   }
   if (/taak|taken|todo|to-do/.test(q)) {
     const open = d.tasks.filter((x) => !x.done);

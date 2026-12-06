@@ -146,7 +146,7 @@ export default function School() {
           <ul className="list">
             {lessons.map((o) => (
               <li key={o.key}>
-                <span className="pill solid">{o.lesNr}</span>
+                <span className="pill solid">{o.lesLabel}</span>
                 <span style={{ flex: 1, textDecoration: o.cancelled ? 'line-through' : undefined }}>{o.appt.title}</span>
                 <span className="small muted">{o.start} · {o.appt.location}</span>
                 {d.school.some((s) => s.date === o.date && s.subject === o.appt.subject) && <BookOpen size={14} color="var(--blue)" />}

@@ -218,7 +218,7 @@ function Verantwoorden() {
     <>
       <PageHead title="Verantwoorden" crumb="Agenda" actions={<button className="btn" onClick={() => go('agenda')}><CalendarDays size={16} /> Terug naar agenda</button>} />
       <div className="split right">
-        <Card title={cur ? `${cur.lesNr ? `${cur.lesNr}e uur · ` : ''}${cur.appt.title}` : 'Alles verantwoord'} sub={cur ? `${fmtLong(cur.date)} · ${cur.start}–${cur.end}${cur.appt.location ? ` · ${cur.appt.location}` : ''}` : undefined}>
+        <Card title={cur ? `${cur.lesLabel ? `${cur.lesLabel.replace('-', 'e–')}e uur · ` : ''}${cur.appt.title}` : 'Alles verantwoord'} sub={cur ? `${fmtLong(cur.date)} · ${cur.start}–${cur.end}${cur.appt.location ? ` · ${cur.appt.location}` : ''}` : undefined}>
           {cur ? (
             <>
               <div className="row" style={{ marginBottom: 14 }}>
@@ -272,7 +272,7 @@ function Verantwoorden() {
           <ul className="list" style={{ maxHeight: 520, overflow: 'auto' }}>
             {open.map((o, i) => (
               <li key={o.key} style={{ cursor: 'pointer', fontWeight: o.key === cur?.key ? 700 : 400 }} onClick={() => setIdx(i)}>
-                <span className="pill">{o.lesNr ?? '–'}</span>
+                <span className="pill">{o.lesLabel ?? '–'}</span>
                 <span style={{ flex: 1 }}>{o.appt.title}</span>
                 <span className="small muted">{DAYS_SHORT[weekday(o.date)]} {parseIso(o.date).getDate()}</span>
               </li>
@@ -527,7 +527,7 @@ function AgendaMain() {
                               title={`${o.appt.title} ${o.start}-${o.end}`}
                             >
                               <div className="t">
-                                {o.lesNr && o.appt.isLesson ? <span className="nr" style={{ background: color }}>{o.lesNr}</span> : null}
+                                {o.lesLabel && o.appt.isLesson ? <span className="nr" style={{ background: color }}>{o.lesLabel}</span> : null}
                                 <span className="title">{o.appt.title}</span>
                               </div>
                               {h > 40 && (
@@ -601,7 +601,7 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
       <div className="lesson-pop" style={{ left, top, width: W }} role="dialog" aria-label={o.appt.title}>
         <span className={`pop-arrow ${leftSide ? 'right' : 'left'}`} style={{ top: arrowTop }} />
         <div className="pop-head">
-          {o.lesNr && o.appt.isLesson ? <span className="nr">{o.lesNr}</span> : null}
+          {o.lesLabel && o.appt.isLesson ? <span className="nr">{o.lesLabel}</span> : null}
           <h3>{o.appt.title}</h3>
           <button className="pop-icon" onClick={onExpand} aria-label="Uitvouwen" title="Alles bekijken en verantwoorden">
             <Maximize2 size={18} />
