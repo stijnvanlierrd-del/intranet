@@ -1,19 +1,13 @@
-function openApp(path = 'vandaag') {
-  const base = chrome.runtime.getURL('app/index.html');
-  void chrome.tabs.query({}).then((tabs) => {
-    const hit = tabs.find((t) => t.url?.startsWith(base));
-    const url = `${base}#/${path}`;
+const MAGISTER = 'https://sgtongerlo.magister.net/magister/#/vandaag';
+
+chrome.action.onClicked.addListener(() => {
+  void chrome.tabs.query({ url: 'https://sgtongerlo.magister.net/*' }).then((tabs) => {
+    const hit = tabs[0];
     if (hit?.id !== undefined) {
-      void chrome.tabs.update(hit.id, { active: true, url });
+      void chrome.tabs.update(hit.id, { active: true });
       if (hit.windowId !== undefined) void chrome.windows.update(hit.windowId, { focused: true });
     } else {
-      void chrome.tabs.create({ url });
+      void chrome.tabs.create({ url: MAGISTER });
     }
   });
-}
-
-chrome.action.onClicked.addListener(() => openApp());
-
-chrome.runtime.onMessage.addListener((msg: { type?: string; path?: string }) => {
-  if (msg?.type === 'openApp') openApp(msg.path);
 });

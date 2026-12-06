@@ -1,64 +1,67 @@
+import { findGroups, injectFootLink, injectMenu, injectRows, MARK, MenuPage, setMenuActive, sidebarRight } from './inline';
 import {
   addDays, EigenLes, fmtDate, isOpen, isoWeek, loadLessen, loadSlots, normTime, onLessenChange, relDay, saveLessen, Slot,
   nowHm, sortLessen, startOfWeek, todayIso, uid,
 } from './lesuren';
 
-const MARK = 'data-intranet';
 
 const CSS = `
 [hidden] { display: none !important; }
-:host { all: initial; display: block; font-family: 'open-sans', 'Open Sans', system-ui, sans-serif; color: #25292f; font-size: 14px; line-height: 1.45; }
+:host { all: initial; display: block; font-family: 'open-sans', 'Open Sans', system-ui, sans-serif; color: #212327; font-size: 14px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
 * { box-sizing: border-box; }
-.card { background: #fff; border: 1px solid #e3e7ec; border-left: 4px solid #3d8be8; margin: 0 0 16px; }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #e3e7ec; }
-.head h3 { flex: 1 1 200px; margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.count { min-width: 20px; padding: 1px 6px; background: #eceff3; color: #3a414b; font-size: 11px; font-weight: 700; text-align: center; }
-.count.open { background: #c63d3a; color: #fff; }
-.btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #3d8be8; background: #3d8be8; color: #fff; font: 600 13px inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
-.btn:hover { background: #2a63b8; border-color: #2a63b8; }
-.btn.ghost { background: #fff; color: #2a63b8; border-color: #e3e7ec; }
-.btn.ghost:hover { border-color: #3d8be8; background: #fff; }
-.btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
-.btn.danger { background: #fff; color: #b3332f; border-color: #e3e7ec; }
-.sec { padding: 6px 14px 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7480; }
-ul { list-style: none; margin: 0; padding: 0 0 6px; }
-li { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-top: 1px solid #f0f2f5; }
-li:first-child { border-top: 0; }
-.time { min-width: 84px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: #2a63b8; }
-.nr { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #e3e7ec; font-size: 11px; font-weight: 700; }
-.grow { flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grow small { display: block; font-size: 12px; color: #6b7480; text-transform: none; overflow: hidden; text-overflow: ellipsis; }
-li { flex-wrap: wrap; }
-.grow b { margin-right: 4px; }
-.muted { color: #6b7480; font-size: 12px; }
-.tag { padding: 1px 7px; font-size: 11px; font-weight: 600; background: #eceff3; color: #3a414b; white-space: nowrap; }
-.tag.red { background: #fbeaea; color: #b3332f; }
-.tag.ok { background: #e3eefc; color: #2a63b8; }
-.empty { padding: 12px 14px; color: #6b7480; }
-.empty button { margin-left: 6px; }
-.daytitle { padding: 8px 14px 2px; font-weight: 700; font-size: 13px; }
-.daytitle.today { color: #2a63b8; }
-.weeknav { display: flex; align-items: center; gap: 4px; }
-.iconbtn { width: 28px; height: 28px; border: 1px solid #e3e7ec; background: #fff; cursor: pointer; font-size: 14px; color: #25292f; }
-.iconbtn:hover { border-color: #3d8be8; }
-.overlay { position: fixed; inset: 0; background: rgba(37,41,47,.45); display: grid; place-items: center; z-index: 2147483000; }
-.modal { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; background: #fff; border-top: 4px solid #3d8be8; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
-.modal .head h3 { font-size: 17px; }
-.body { padding: 14px; display: grid; gap: 12px; }
-label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #3a414b; }
-input, textarea, select { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #cfd5dc; font: 14px inherit; font-family: inherit; color: #25292f; background: #fff; }
-textarea { height: auto; min-height: 64px; padding: 8px 10px; resize: vertical; }
-input:focus, textarea:focus, select:focus { outline: 2px solid #3d8be8; outline-offset: -1px; border-color: #3d8be8; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-.foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid #e3e7ec; }
+.tile { background: #fff; border: 1px solid #cdcdcd; margin: 0 0 16px; display: flex; flex-direction: column; }
+.tile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px; border-bottom: 1px solid #cbcbcb; box-shadow: 0 2px 3px rgba(0,0,0,.07); position: relative; z-index: 1; }
+.tile-head h3 { flex: 1 1 200px; margin: 0; font-size: 17px; font-weight: 400; color: #2a87c4; }
+.tile-head h3.empty { color: #9aa3a8; font-style: italic; }
+.tile-body { padding: 4px 16px 8px; }
+.tile-foot { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 12px; border-top: 1px solid #e7e7e7; }
+.link { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: #1a6488; text-decoration: underline; cursor: pointer; }
+.link:hover { color: #0a6cbf; }
+.day-head { margin: 14px 0 8px; font-size: 15px; font-weight: 700; color: #0e0e0e; }
+.day-head.today { color: #0a6cbf; }
+ul { list-style: none; margin: 0; padding: 0; }
+li.lesson-row { display: flex; align-items: stretch; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e7e7e7; }
+li.lesson-row:last-child { border-bottom: 0; }
+.lesson-num { flex: 0 0 52px; display: grid; place-items: center; min-height: 58px; background: #ddeffd; font-size: 18px; font-weight: 700; color: #050505; }
+.lesson { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; background: #ddeffd; border: 0; border-left: 5px solid #0a6cbf; border-radius: 3px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lesson:hover { background: #cfe6fb; }
+.lesson .txt { flex: 1; min-width: 0; }
+.lesson .t { display: block; font-size: 16px; font-weight: 700; color: #212327; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson .m { display: block; font-size: 15px; color: #33383d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson.done { background: #eef1f4; border-left-color: #9aa3a8; }
+.lesson.done .t, .lesson.done .m { color: #59626a; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: #0a6cbf; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.pill.open { background: #f97839; }
+.pill.grey { background: #9aa3a8; }
+.empty-i { padding: 14px 0 10px; font-size: 13px; font-style: italic; color: #8a9399; }
+.weeknav { display: flex; align-items: center; gap: 6px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border: 2px solid #3097e6; border-radius: 6px; background: #fff; color: #1f7fd6; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: #f2f8fe; }
+.btn.primary { background: #1f98fa; border-color: #1f98fa; color: #fff; }
+.btn.primary:hover { background: #0983e9; border-color: #0983e9; }
+.btn.sm { height: 30px; padding: 0 10px; font-size: 13px; border-width: 1px; border-radius: 5px; }
+.btn.danger { border-color: #e7e7e7; color: #c0392b; }
+.btn.danger:hover { border-color: #c0392b; background: #fff; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 2147483000; }
+.modal { width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; background: #fff; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.modal .tile-head { box-shadow: none; border-bottom-color: #e7e7e7; padding: 12px 18px; }
+.modal .tile-head h3 { font-size: 20px; }
+.body { padding: 16px 18px; display: grid; gap: 14px; }
+.sub { font-size: 14px; color: #59626a; }
+label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: #33383d; }
+input, textarea, select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #c4c9ce; border-radius: 4px; font-family: inherit; font-size: 14px; color: #212327; background: #fff; }
+textarea { height: auto; min-height: 70px; padding: 8px 10px; resize: vertical; line-height: 1.45; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: #1f98fa; box-shadow: 0 0 0 3px rgba(31,152,250,.2); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid #e7e7e7; }
 .foot .left { margin-right: auto; }
-.err { color: #b3332f; font-size: 13px; }
-.check { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; }
+.err { color: #c0392b; font-size: 13px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 14px; }
 .check input { width: 16px; height: 16px; }
 .dock { position: fixed; right: 18px; bottom: 18px; display: flex; gap: 8px; z-index: 2147482000; }
-.dock .btn { height: 36px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
-.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; background: #c63d3a; color: #fff; font-size: 11px; font-weight: 700; }
+.dock .btn { box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #f97839; color: #fff; font-size: 12px; font-weight: 700; }
 `;
 
 const ICON_CLOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>';
@@ -83,9 +86,6 @@ function route(): string {
   return location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
 }
 
-function openApp(path = 'vandaag') {
-  void chrome.runtime.sendMessage({ type: 'openApp', path });
-}
 
 function openCount(): number {
   return lessen.filter(isOpen).length;
@@ -93,12 +93,14 @@ function openCount(): number {
 
 function lesRow(l: EigenLes, withDate: boolean): string {
   const open = isOpen(l);
-  return `<li>
-    <span class="time">${l.start}–${l.end}</span>
-    ${l.uur ? `<span class="nr">${l.uur}</span>` : ''}
-    <span class="grow"><b>${esc(l.vak)}</b>${esc(l.groep)}${withDate || l.lokaal ? `<small>${[withDate ? relDay(l.date) : '', l.lokaal].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span>
-    ${l.verantwoord ? '<span class="tag ok">Verantwoord</span>' : open ? '<span class="tag red">Te verantwoorden</span>' : ''}
-    <button class="btn sm ${l.verantwoord ? 'ghost' : open ? '' : 'ghost'}" data-act="verantwoord" data-id="${l.id}">${l.verantwoord ? 'Bekijken' : 'Verantwoorden'}</button>
+  const meta = [`${l.start} - ${l.end}`, l.lokaal, withDate ? relDay(l.date) : ''].filter(Boolean).map(esc).join(' • ');
+  const status = l.verantwoord ? '<span class="pill">✓ Verantwoord</span>' : open ? '<span class="pill open">Te verantwoorden</span>' : '';
+  return `<li class="lesson-row">
+    <div class="lesson-num">${l.uur ?? ''}</div>
+    <button class="lesson ${l.verantwoord ? 'done' : ''}" data-act="verantwoord" data-id="${l.id}" title="${l.verantwoord ? 'Verantwoording bekijken' : 'Verantwoorden'}">
+      <span class="txt"><span class="t">${esc(l.vak)}${l.groep ? ` · ${esc(l.groep)}` : ''}</span><span class="m">${meta}</span></span>
+      ${status}
+    </button>
   </li>`;
 }
 
@@ -110,7 +112,10 @@ function wire(root: ShadowRoot) {
       const id = b.dataset.id;
       if (act === 'add') showAdd(b.dataset.date);
       else if (act === 'verantwoord' && id) showVerantwoord(id);
-      else if (act === 'app') openApp(b.dataset.path);
+      else if (act === 'app') {
+        if (currentPage) hidePage();
+        else openApp(b.dataset.path);
+      }
       else if (act === 'prev') {
         agendaWeek = addDays(agendaWeek, -7);
         renderAll();
@@ -131,16 +136,18 @@ function vandaagHtml(): string {
   const today = sortLessen(lessen.filter((l) => l.date === t && !isOpen(l)));
   const soon = sortLessen(lessen.filter((l) => l.date > t && l.date <= addDays(t, 7))).slice(0, 5);
   const n = open.length;
-  return `<div class="card">
-    <div class="head">
-      <h3>Eigen lesuren <span class="count ${n ? 'open' : ''}" title="Te verantwoorden">${n}</span></h3>
-      <button class="btn ghost sm" data-act="app">${ICON_HOME} Intranet</button>
-      <button class="btn sm" data-act="add">+ Lesuur toevoegen</button>
+  return `<div class="tile">
+    <div class="tile-head"><h3>Eigen lesuren (${n})</h3></div>
+    <div class="tile-body">
+      ${n ? `<div class="day-head">Te verantwoorden</div><ul>${open.map((l) => lesRow(l, true)).join('')}</ul>` : ''}
+      <div class="day-head today">${esc(fmtDate(t).replace(/^./, (c) => c.toUpperCase()))} (vandaag)</div>
+      ${today.length ? `<ul>${today.map((l) => lesRow(l, false)).join('')}</ul>` : '<div class="empty-i">geen eigen lesuren meer vandaag</div>'}
+      ${soon.length ? `<div class="day-head">Komende week</div><ul>${soon.map((l) => lesRow(l, true)).join('')}</ul>` : ''}
     </div>
-    ${n ? `<div class="sec">Te verantwoorden</div><ul>${open.map((l) => lesRow(l, true)).join('')}</ul>` : ''}
-    <div class="sec">Vandaag</div>
-    ${today.length ? `<ul>${today.map((l) => lesRow(l, false)).join('')}</ul>` : '<div class="empty">Geen eigen lesuren meer vandaag.</div>'}
-    ${soon.length ? `<div class="sec">Komende week</div><ul>${soon.map((l) => lesRow(l, true)).join('')}</ul>` : ''}
+    <div class="tile-foot">
+      <button class="link" data-act="app">intranet openen</button>
+      <button class="link" data-act="add">lesuur toevoegen</button>
+    </div>
   </div>`;
 }
 
@@ -152,20 +159,24 @@ function agendaHtml(): string {
     .map((d) => {
       const ls = inWeek.filter((l) => l.date === d);
       if (!ls.length) return '';
-      return `<div class="daytitle ${d === t ? 'today' : ''}">${esc(fmtDate(d).replace(/^./, (c) => c.toUpperCase()))}</div><ul>${ls.map((l) => lesRow(l, false)).join('')}</ul>`;
+      return `<div class="day-head ${d === t ? 'today' : ''}">${esc(fmtDate(d).replace(/^./, (c) => c.toUpperCase()))}${d === t ? ' (vandaag)' : ''}</div><ul>${ls.map((l) => lesRow(l, false)).join('')}</ul>`;
     })
     .join('');
-  return `<div class="card">
-    <div class="head">
-      <h3>Eigen lesuren · week ${isoWeek(agendaWeek)} <span class="count ${openCount() ? 'open' : ''}" title="Te verantwoorden">${openCount()}</span></h3>
+  const n = openCount();
+  return `<div class="tile">
+    <div class="tile-head">
+      <h3>Eigen lesuren · week ${isoWeek(agendaWeek)}${n ? ` (${n} te verantwoorden)` : ''}</h3>
       <span class="weeknav">
-        <button class="iconbtn" data-act="prev" aria-label="Vorige week">‹</button>
-        <button class="btn ghost sm" data-act="thisweek">Deze week</button>
-        <button class="iconbtn" data-act="next" aria-label="Volgende week">›</button>
+        <button class="btn sm" data-act="prev" aria-label="Vorige week">‹</button>
+        <button class="btn sm" data-act="thisweek">Vandaag</button>
+        <button class="btn sm" data-act="next" aria-label="Volgende week">›</button>
       </span>
-      <button class="btn sm" data-act="add" data-date="${agendaWeek < t && addDays(agendaWeek, 6) >= t ? t : agendaWeek}">+ Lesuur toevoegen</button>
     </div>
-    ${body || '<div class="empty">Geen eigen lesuren deze week.</div>'}
+    <div class="tile-body">${body || '<div class="empty-i">geen eigen lesuren deze week</div>'}</div>
+    <div class="tile-foot">
+      <button class="link" data-act="app">intranet openen</button>
+      <button class="link" data-act="add" data-date="${agendaWeek <= t && addDays(agendaWeek, 6) >= t ? t : agendaWeek}">lesuur toevoegen</button>
+    </div>
   </div>`;
 }
 
@@ -203,7 +214,7 @@ function showAdd(date?: string) {
   const vakken = [...new Set(lessen.map((l) => l.vak))].map((v) => `<option value="${esc(v)}"></option>`).join('');
   const groepen = [...new Set(lessen.map((l) => l.groep).filter(Boolean))].map((v) => `<option value="${esc(v)}"></option>`).join('');
   modal(
-    `<div class="head"><h3>Lesuur toevoegen</h3></div>
+    `<div class="tile-head"><h3>Lesuur toevoegen</h3></div>
     <form class="body" novalidate>
       <div class="row2">
         <label>Datum<input type="date" name="date" value="${d}" required></label>
@@ -223,7 +234,7 @@ function showAdd(date?: string) {
       <label class="tot" hidden>Herhalen tot en met<input type="date" name="tot" value="${addDays(d, 7 * 8)}"></label>
       <div class="err" hidden></div>
     </form>
-    <div class="foot"><button class="btn ghost" data-close>Annuleren</button><button class="btn" data-save>Toevoegen</button></div>`,
+    <div class="foot"><button class="btn" data-close>Annuleren</button><button class="btn primary" data-save>Toevoegen</button></div>`,
     (root, close) => {
       const uur = root.querySelector<HTMLSelectElement>('[name="uur"]')!;
       const start = root.querySelector<HTMLInputElement>('[name="start"]')!;
@@ -287,21 +298,21 @@ function showVerantwoord(id: string) {
   const v = l.verantwoord;
   const serie = l.serie ? lessen.filter((x) => x.serie === l.serie && x.date >= l.date && !x.verantwoord).length : 0;
   modal(
-    `<div class="head"><h3>${esc(l.vak)}${l.groep ? ` · ${esc(l.groep)}` : ''}</h3>${v ? '<span class="tag ok">Verantwoord</span>' : isOpen(l) ? '<span class="tag red">Te verantwoorden</span>' : ''}</div>
+    `<div class="tile-head"><h3>${esc(l.vak)}${l.groep ? ` · ${esc(l.groep)}` : ''}</h3>${v ? '<span class="pill">✓ Verantwoord</span>' : isOpen(l) ? '<span class="pill open">Te verantwoorden</span>' : ''}</div>
     <div class="body">
-      <div class="muted" style="font-size:13px">${esc(fmtDate(l.date))} · ${l.uur ? `${l.uur}e uur · ` : ''}${l.start}–${l.end}${l.lokaal ? ` · ${esc(l.lokaal)}` : ''}</div>
+      <div class="sub">${esc(fmtDate(l.date))} · ${l.uur ? `${l.uur}e uur · ` : ''}${l.start}–${l.end}${l.lokaal ? ` · ${esc(l.lokaal)}` : ''}</div>
       <label>Behandelde stof<textarea name="stof" placeholder="Wat is er in deze les gedaan?">${esc(v?.stof ?? '')}</textarea></label>
       <label>Huiswerk opgegeven<textarea name="huiswerk" rows="2" placeholder="Optioneel">${esc(v?.huiswerk ?? '')}</textarea></label>
       <label>Afwezig of te laat<textarea name="absent" rows="2" placeholder="Namen van leerlingen, of leeg laten als iedereen er was">${esc(v?.absent ?? '')}</textarea></label>
       <label>Opmerkingen<textarea name="notitie" rows="2" placeholder="Optioneel">${esc(v?.notitie ?? '')}</textarea></label>
-      ${v ? `<div class="muted">Verantwoord op ${esc(fmtDate(v.at.slice(0, 10)))} om ${v.at.slice(11, 16)}</div>` : ''}
+      ${v ? `<div class="sub">Verantwoord op ${esc(fmtDate(v.at.slice(0, 10)))} om ${v.at.slice(11, 16)}</div>` : ''}
       <div class="err" hidden></div>
     </div>
     <div class="foot">
       <button class="btn danger left" data-del>${serie > 1 ? 'Verwijderen…' : 'Verwijderen'}</button>
-      ${v ? '<button class="btn ghost" data-undo>Terug naar open</button>' : ''}
-      <button class="btn ghost" data-close>Sluiten</button>
-      <button class="btn" data-save>${v ? 'Opslaan' : 'Verantwoorden'}</button>
+      ${v ? '<button class="btn" data-undo>Terug naar open</button>' : ''}
+      <button class="btn" data-close>Sluiten</button>
+      <button class="btn primary" data-save>${v ? 'Opslaan' : 'Verantwoorden'}</button>
     </div>`,
     (root, close) => {
       const err = root.querySelector<HTMLElement>('.err')!;
@@ -339,17 +350,8 @@ function showVerantwoord(id: string) {
   );
 }
 
-function render(id: 'vandaag' | 'agenda' | 'menu' | 'dock') {
+function render(id: 'vandaag' | 'agenda' | 'dock') {
   const el = document.querySelector<HTMLElement>(`[${MARK}="${id}"]`);
-  if (el && id === 'menu') {
-    const b = el.querySelector<HTMLElement>('[data-intranet-badge]');
-    if (b) {
-      const n = openCount();
-      b.textContent = String(n);
-      b.style.display = n ? 'inline-grid' : 'none';
-    }
-    return;
-  }
   if (!el?.shadowRoot) return;
   const root = el.shadowRoot;
   if (id === 'vandaag') root.innerHTML = `<style>${CSS}</style>${vandaagHtml()}`;
@@ -357,45 +359,68 @@ function render(id: 'vandaag' | 'agenda' | 'menu' | 'dock') {
   else if (id === 'dock') {
     const n = openCount();
     root.innerHTML = `<style>${CSS}</style><div class="dock">
-      <button class="btn ghost" data-act="add">${ICON_CLOCK} Lesuur</button>
-      <button class="btn" data-act="app">${ICON_HOME} Intranet${n ? ` <span class="badge" title="Te verantwoorden">${n}</span>` : ''}</button>
+      <button class="btn" data-act="add">${ICON_CLOCK} Lesuur</button>
+      <button class="btn primary" data-act="app">${ICON_HOME} Intranet${n ? ` <span class="badge" title="Te verantwoorden">${n}</span>` : ''}</button>
     </div>`;
   }
   wire(root);
 }
 
 function renderAll() {
-  (['vandaag', 'agenda', 'menu', 'dock'] as const).forEach(render);
+  (['vandaag', 'agenda', 'dock'] as const).forEach(render);
+  injectRows(lessen, route() !== 'agenda', showVerantwoord);
 }
 
-function findMenuAnchor(): HTMLAnchorElement | null {
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href*="#/vandaag"], a[href$="/vandaag"]'));
-  return links.find((a) => a.closest('nav, aside, ul, [role="navigation"], #menu, .menu') && !a.closest(`[${MARK}]`)) ?? null;
+const PAGES: MenuPage[] = [
+  { id: 'planner', label: 'Planner', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>' },
+  { id: 'todo', label: "To-do's", icon: '<rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4M13 6h8M13 12h8M13 18h8"/>' },
+  { id: 'school', label: 'School', icon: '<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>' },
+  { id: 'notities', label: 'Notities', icon: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M16 13H8M16 17H8M10 9H8"/>' },
+  { id: 'financien', label: 'Financiën', icon: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>' },
+  { id: 'webgen', label: 'WebGen', icon: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>' },
+  { id: 'bestanden', label: 'Bestanden', icon: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>' },
+  { id: 'raden', label: 'Leerlingenraden', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { id: 'ai', label: 'AI', icon: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>' },
+  { id: 'instellingen', label: 'Instellingen', icon: '<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>' },
+];
+
+let currentPage: string | null = null;
+let frame: HTMLIFrameElement | null = null;
+
+function placeFrame() {
+  if (!frame) return;
+  const left = Math.round(sidebarRight());
+  frame.style.left = `${left}px`;
+  frame.style.width = `calc(100vw - ${left}px)`;
 }
 
-function ensureMenu(): boolean {
-  if (document.querySelector(`[${MARK}="menu"]`)) return true;
-  const a = findMenuAnchor();
-  const li = a?.closest('li');
-  const ul = li?.parentElement;
-  if (!a || !li || !ul) return false;
-  const item = document.createElement('li');
-  item.setAttribute(MARK, 'menu');
-  item.className = li.className.replace(/\b(active|selected|current|is-active)\b/g, '').trim();
-  const link = document.createElement('a');
-  link.href = '#';
-  link.className = a.className.replace(/\b(active|selected|current|is-active)\b/g, '').trim();
-  link.title = 'Intranet openen';
-  link.style.cssText = 'display:flex;align-items:center;gap:8px;';
-  link.innerHTML = `${ICON_HOME}<span style="flex:1">Intranet</span><span data-intranet-badge title="Eigen lesuren te verantwoorden" style="display:none;place-items:center;min-width:18px;height:18px;padding:0 5px;background:#c63d3a;color:#fff;font-size:11px;font-weight:700;"></span>`;
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    openApp();
-  });
-  item.appendChild(link);
-  li.insertAdjacentElement('afterend', item);
-  render('menu');
-  return true;
+function showPage(id: string) {
+  currentPage = id;
+  const url = chrome.runtime.getURL(`app/index.html#/${id}`);
+  if (!frame || !frame.isConnected) {
+    frame = document.createElement('iframe');
+    frame.setAttribute(MARK, 'frame');
+    frame.title = 'Intranet';
+    frame.style.cssText = 'position:fixed;top:0;bottom:0;height:100vh;border:0;background:#fff;z-index:900;';
+    frame.src = url;
+    document.body.appendChild(frame);
+  } else if (frame.src !== url) {
+    frame.src = url;
+  }
+  frame.style.display = 'block';
+  placeFrame();
+  setMenuActive(id);
+}
+
+function hidePage() {
+  if (!currentPage) return;
+  currentPage = null;
+  if (frame) frame.style.display = 'none';
+  setMenuActive(null);
+}
+
+function openApp(path = 'planner') {
+  showPage(path);
 }
 
 function ensureDock(show: boolean) {
@@ -449,14 +474,20 @@ function ensure() {
   busy = true;
   try {
     const r = route();
-    const menuOk = ensureMenu();
-    if (r === 'vandaag' || r === '') ensurePanel('vandaag');
-    else if (r === 'agenda') ensurePanel('agenda');
-    else {
+    const menuOk = injectMenu(PAGES, showPage);
+    let inline = false;
+    if (r === 'vandaag' || r === '' || r === 'agenda') {
+      inline = injectRows(lessen, r !== 'agenda', showVerantwoord);
+      injectFootLink(findGroups().find((g) => g.date)?.date ?? null, showAdd);
+    }
+    if (!inline && (r === 'vandaag' || r === '')) ensurePanel('vandaag');
+    else if (!inline && r === 'agenda') ensurePanel('agenda');
+    if (inline || (r !== 'vandaag' && r !== '' && r !== 'agenda')) {
       document.querySelector(`[${MARK}="vandaag"]`)?.remove();
       document.querySelector(`[${MARK}="agenda"]`)?.remove();
     }
     ensureDock(!menuOk);
+    if (currentPage) placeFrame();
   } finally {
     busy = false;
   }
@@ -475,7 +506,32 @@ async function start() {
     window.clearTimeout(t);
     t = window.setTimeout(ensure, 250);
   }).observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('hashchange', () => window.setTimeout(ensure, 50));
+  window.addEventListener('hashchange', () => {
+    hidePage();
+    window.setTimeout(ensure, 50);
+  });
+  window.addEventListener('resize', placeFrame);
+  window.addEventListener('message', (e: MessageEvent<{ intranet?: string; path?: string }>) => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.intranet) return;
+    if (e.data.intranet === 'magister' && e.data.path) {
+      hidePage();
+      location.hash = `#/${e.data.path}`;
+    } else if (e.data.intranet === 'page' && e.data.path) {
+      currentPage = e.data.path;
+      setMenuActive(e.data.path);
+    }
+  });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!currentPage) return;
+      const t = e.target as Element | null;
+      const item = t?.closest('a, li, button');
+      if (!item || item.closest(`[${MARK}]`)) return;
+      if (item.getBoundingClientRect().right <= sidebarRight() + 1) hidePage();
+    },
+    true,
+  );
   window.setInterval(renderAll, 60000);
 }
 

@@ -181,3 +181,7 @@ td.hot {
 .pop-alert svg {
   color: #6b7480;
 }
+
+html.embed, html.embed body { background: #fff; }
+html.embed .crumbs { display: none; }
+html.embed .content { max-width: none; min-height: 100vh; padding: 26px 32px 48px; }

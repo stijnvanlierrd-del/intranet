@@ -11,7 +11,7 @@ import SearchAsk from './components/SearchAsk';
 import { go, useRoute } from './components/ui';
 import { openVerantwoordingen } from './lib/agenda';
 import { dirReady, getDir, readStickFromDir } from './lib/vault';
-import { getSession, lock, persistNow, setSessionStick, setUi, toast, useData, useMaybeData, useSync, useUi } from './lib/store';
+import { getSession, lock, openLocal, persistNow, setSessionStick, setUi, toast, useData, useMaybeData, useSync, useUi } from './lib/store';
 import Vandaag from './pages/Vandaag';
 import Agenda from './pages/Agenda';
 import Planner from './pages/Planner';
@@ -234,12 +234,44 @@ function Shell() {
   );
 }
 
+const MAGISTER_PAGES = ['vandaag', 'agenda', 'cijfers', 'afwezigheid'];
+
+function EmbedShell() {
+  const route = useRoute();
+  const ui = useUi();
+  const page = NAV.find((n) => n.id === route[0] && !MAGISTER_PAGES.includes(n.id)) ?? NAV.find((n) => n.id === 'planner') ?? NAV[0];
+  useEffect(() => {
+    document.documentElement.classList.add('embed');
+  }, []);
+  useEffect(() => {
+    if (MAGISTER_PAGES.includes(route[0] ?? '')) window.parent.postMessage({ intranet: 'magister', path: route[0] }, '*');
+    else if (route[0]) window.parent.postMessage({ intranet: 'page', path: route[0] }, '*');
+  }, [route]);
+  return (
+    <div className="embed-main">
+      <div className={`content page-enter page-${page.id}`} key={page.id}>
+        {page.el()}
+      </div>
+      {ui.quickAdd && <QuickAdd />}
+      {ui.search && <SearchAsk />}
+    </div>
+  );
+}
+
+function EmbedApp() {
+  const data = useMaybeData();
+  useEffect(() => {
+    void openLocal();
+  }, []);
+  return data ? <EmbedShell /> : null;
+}
+
 export default function App() {
   const data = useMaybeData();
   const ui = useUi();
   return (
     <>
-      {EXT ? (data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />) : <NeonGate>{data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />}</NeonGate>}
+      {EXT ? <EmbedApp /> : <NeonGate>{data ? <Shell /> : <LockScreen reason={lockReason} key={lockReason} />}</NeonGate>}
       <div className="toasts">
         {ui.toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind}`}>

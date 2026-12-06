@@ -533,7 +533,7 @@ export default function Instellingen() {
     <>
       <PageHead title="Instellingen" crumb="Instellingen" />
       <div className="tabs" style={{ marginBottom: 16 }}>
-        {TABS.map(([k, l]) => (
+        {TABS.filter(([k]) => !(EXT && k === 'beveiliging')).map(([k, l]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>

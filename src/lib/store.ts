@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { sealJson } from './crypto';
-import { Header, removeVaultFromDir, saveHeader, saveVaultFile, StickKey, Unlocked, VaultFile } from './vault';
+import { Bytes, importVaultKey, random, sealJson, unsealJson } from './crypto';
+import { idb } from './idb';
+import { seedVault } from './seed';
+import { Header, readVaultFile, removeVaultFromDir, saveHeader, saveVaultFile, StickKey, Unlocked, VaultFile } from './vault';
 import { VaultData } from './types';
 import { EXT } from './mode';
 
@@ -76,6 +78,28 @@ export function openSession(s: Session, d: VaultData, openedFrom: string) {
   emit();
 }
 
+export async function openLocal(): Promise<void> {
+  let raw = await idb.get<Bytes>('kv', 'localKey');
+  if (!raw) {
+    raw = random(32);
+    await idb.set('kv', 'localKey', raw);
+  }
+  const key = await importVaultKey(raw);
+  const header: Header = {
+    v: 1, name: 'Docent', createdAt: new Date().toISOString(), salt: '', serverPart: '', stickId: '', stickLabel: '',
+    wraps: { pwStick: { iv: '', ct: '' } },
+  };
+  const file = await readVaultFile('local');
+  let d: VaultData;
+  try {
+    d = file ? await unsealJson<VaultData>(key, file.payload) : seedVault(header.name);
+  } catch {
+    d = seedVault(header.name);
+  }
+  openSession({ header: { ...header, name: d.settings.name || header.name }, unlocked: { key, raw }, stick: null }, d, 'Chrome');
+  if (!file) scheduleSave(100);
+}
+
 export function setSessionHeader(h: Header) {
   if (!session) return;
   session = { ...session, header: h };
@@ -123,10 +147,9 @@ export async function persistNow(): Promise<void> {
   const file: VaultFile = { header: s.header, payload, updatedAt: d.updatedAt };
   const now = new Date().toISOString();
   if (EXT) {
-    const ok = await saveVaultFile('stickDir', file);
-    sync = { ...sync, saving: false, stick: ok ? now : false, icloud: false };
+    await saveVaultFile('local', file);
+    sync = { ...sync, saving: false, local: now, stick: false, icloud: false };
     emit();
-    if (!ok) toast('Niet opgeslagen: steek je USB-stick erin en geef toegang.', 'fout');
     return;
   }
   await saveVaultFile('local', file);
