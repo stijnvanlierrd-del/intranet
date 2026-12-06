@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Bytes, importVaultKey, random, sealJson, unsealJson } from './crypto';
 import { idb } from './idb';
 import { SEED_IDS, seedVault } from './seed';
+import { fullSubject } from './vakken';
 import { Header, readVaultFile, removeVaultFromDir, saveHeader, saveVaultFile, StickKey, Unlocked, VaultFile } from './vault';
 import { VaultData } from './types';
 import { EXT } from './mode';
@@ -122,10 +123,33 @@ function dropSeedData(d: VaultData): VaultData {
   };
 }
 
+function fullSubjects(d: VaultData): VaultData {
+  let changed = false;
+  const appointments = d.appointments.map((a) => {
+    if (a.calendarId !== 'rooster') return a;
+    const subject = fullSubject(a.subject ?? a.title);
+    if (subject === a.title && subject === a.subject && a.isLesson) return a;
+    changed = true;
+    const extra = a.title !== subject && !(a.note ?? '').includes(a.title) ? a.title : '';
+    return { ...a, isLesson: true, subject, title: subject, note: [extra, a.note].filter(Boolean).join('\n') || undefined };
+  });
+  const verantwoordingen = Object.fromEntries(
+    Object.entries(d.verantwoordingen ?? {}).map(([k, v]) => {
+      if (!k.startsWith('rooster-')) return [k, v];
+      const subject = fullSubject(v.subject);
+      if (subject !== v.subject) changed = true;
+      return [k, { ...v, subject }];
+    }),
+  );
+  return changed ? { ...d, appointments, verantwoordingen } : d;
+}
+
 export function openSession(s: Session, d: VaultData, openedFrom: string) {
   session = s;
   const before = d.version;
-  data = dropSeedData(dropSeedRooster(calmColors(d)));
+  const cleaned = dropSeedData(dropSeedRooster(calmColors(d)));
+  data = fullSubjects(cleaned);
+  if (data !== cleaned) scheduleSave(500);
   sync = { saving: false, openedFrom };
   emit();
   if (before < 3) scheduleSave(500);

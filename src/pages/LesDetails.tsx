@@ -148,7 +148,7 @@ export default function LesDetails({ occKey }: { occKey: string }) {
             </header>
             {o.appt.note && <div className="les-text">{o.appt.note}</div>}
           </section>
-          {o.appt.isLesson && o.date <= today() && (
+          {o.appt.isLesson && !o.cancelled && (
             <section className="les-box">
               <header>
                 <span>Verantwoorden</span>

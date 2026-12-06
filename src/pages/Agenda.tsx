@@ -246,6 +246,18 @@ function Verantwoorden() {
                   <button className="btn" onClick={() => quick(cur)}>
                     <Check size={16} /> Snel: aanwezig
                   </button>
+                  {open.length > 1 && (
+                    <button
+                      className="btn"
+                      title="Alle openstaande lessen als aanwezig verantwoorden"
+                      onClick={() => {
+                        for (const o of open) quick(o);
+                        toast(`${open.length} lessen verantwoord als aanwezig`);
+                      }}
+                    >
+                      <Check size={16} /> Alles aanwezig ({open.length})
+                    </button>
+                  )}
                   <button className="btn ghost" onClick={() => setIdx((i) => (i + 1) % Math.max(1, open.length))}>
                     Overslaan <SkipForward size={16} />
                   </button>
@@ -619,8 +631,13 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
         <div className="pop-sep" />
         <div className="pop-row"><Clock size={18} /> {dayText} • {shortTime(o.start)} - {shortTime(o.end)}</div>
         {o.appt.location && <div className="pop-row"><MapPin size={18} /> {o.appt.location}</div>}
-        {!v && !o.cancelled && o.appt.isLesson && o.date <= today() && (
-          <div className="pop-row"><Check size={18} /> <button className="linkbtn" onClick={onExpand}>Nog niet verantwoord: nu verantwoorden</button></div>
+        {!o.cancelled && o.appt.isLesson && (
+          <div className="pop-row">
+            <Check size={18} />
+            <button className="linkbtn" onClick={onExpand}>
+              {v ? `Verantwoord (${v.status}): aanpassen` : o.date <= today() ? 'Nog niet verantwoord: nu verantwoorden' : 'Vooraf verantwoorden'}
+            </button>
+          </div>
         )}
         {!o.appt.plannerSessionId && (
           <div className="pop-row">

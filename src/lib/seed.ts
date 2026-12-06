@@ -1,15 +1,13 @@
+import { VAKKEN } from './vakken';
 import { today } from './dates';
 import { Settings, VaultData } from './types';
 
-export const SUBJECTS = [
-  'Nederlands', 'Engels', 'Frans', 'Duits', 'Latijn', 'Grieks', 'Wiskunde', 'Natuurkunde',
-  'Scheikunde', 'Biologie', 'Economie', 'Geschiedenis', 'Aardrijkskunde', 'Beeldende vorming', 'Onderzoekend leren', 'Mentorles',
-];
+export const SUBJECTS = VAKKEN;
 
 export const SUBJECT_COLORS: Record<string, string> = {
   Nederlands: '#3a86ee', Engels: '#1d4f9a', Frans: '#e0569b', Duits: '#2a63b8', Latijn: '#0fa58c', Grieks: '#13a3b8',
   Wiskunde: '#2f6bdc', Natuurkunde: '#ad46d6', Scheikunde: '#e6463c', Biologie: '#5ea6f6', Economie: '#d99a00',
-  Geschiedenis: '#9a6b3f', Aardrijkskunde: '#3b9e9e', 'Beeldende vorming': '#d64a8a', 'Onderzoekend leren': '#5d7fa3', Mentorles: '#6b7a99',
+  Geschiedenis: '#9a6b3f', Aardrijkskunde: '#3b9e9e', 'Beeldende vorming': '#d64a8a', 'Onderzoekend leren': '#5d7fa3', Mentorlesuur: '#6b7a99', 'Lichamelijke opvoeding': '#3a86ee',
 };
 
 export function subjectColor(s: string): string {

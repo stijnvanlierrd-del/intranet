@@ -1,5 +1,6 @@
 import { iso } from './dates';
 import { Appointment, Repeat } from './types';
+import { fullSubject } from './vakken';
 
 function unfold(text: string): string[] {
   return text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
@@ -98,6 +99,8 @@ export async function fetchIcs(url: string): Promise<string> {
 
 function subjectOf(title: string): string {
   const t = title.replace(/^\s*\d+e?\s*(uur|u)\s*[-:·]?\s*/i, '');
+  const full = fullSubject(t);
+  if (full !== t.trim()) return full;
   return (t.split(/\s+[-–|]\s+|\s*\(/)[0] ?? t).trim() || title;
 }
 

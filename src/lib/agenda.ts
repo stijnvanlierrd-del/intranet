@@ -95,9 +95,7 @@ export function occurrences(d: VaultData, from: string, to: string, visibleOnly 
 export function rosterStart(d: VaultData): string {
   const lessons = d.appointments.filter((a) => a.isLesson);
   if (!lessons.length) return today();
-  const first = lessons.reduce((m, a) => (a.date < m ? a.date : m), lessons[0].date);
-  const since = d.calendars.find((c) => c.id === 'rooster')?.since;
-  return since && since > first ? since : first;
+  return lessons.reduce((m, a) => (a.date < m ? a.date : m), lessons[0].date);
 }
 
 export function setCancelled(d: VaultData, apptId: string, date: string, on: boolean): void {
