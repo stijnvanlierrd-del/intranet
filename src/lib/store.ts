@@ -71,9 +71,21 @@ function calmColors(d: VaultData): VaultData {
   return { ...d, calendars: fix(d.calendars ?? []), taskLists: fix(d.taskLists ?? []) };
 }
 
+function dropSeedRooster(d: VaultData): VaultData {
+  if (d.version >= 2) return d;
+  const rooster = d.calendars.find((c) => c.id === 'rooster');
+  const linked = !!rooster?.url;
+  return {
+    ...d,
+    version: 2,
+    appointments: linked ? d.appointments : d.appointments.filter((a) => !(a.calendarId === 'rooster' && /^les-\d+$/.test(a.id))),
+    calendars: rooster ? d.calendars : [{ id: 'rooster', name: 'Rooster', color: '#3a86ee', visible: true, kind: 'rooster' }, ...d.calendars],
+  };
+}
+
 export function openSession(s: Session, d: VaultData, openedFrom: string) {
   session = s;
-  data = calmColors(d);
+  data = dropSeedRooster(calmColors(d));
   sync = { saving: false, openedFrom };
   emit();
 }

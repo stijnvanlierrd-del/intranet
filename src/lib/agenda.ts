@@ -95,7 +95,28 @@ export function occurrences(d: VaultData, from: string, to: string, visibleOnly 
 export function rosterStart(d: VaultData): string {
   const lessons = d.appointments.filter((a) => a.isLesson);
   if (!lessons.length) return today();
-  return lessons.reduce((m, a) => (a.date < m ? a.date : m), lessons[0].date);
+  const first = lessons.reduce((m, a) => (a.date < m ? a.date : m), lessons[0].date);
+  const since = d.calendars.find((c) => c.id === 'rooster')?.since;
+  return since && since > first ? since : first;
+}
+
+export function setCancelled(d: VaultData, apptId: string, date: string, on: boolean): void {
+  const a = d.appointments.find((x) => x.id === apptId);
+  if (!a) return;
+  const has = a.cancelledDates.includes(date);
+  if (on && !has) a.cancelledDates.push(date);
+  if (!on && has) a.cancelledDates = a.cancelledDates.filter((c) => c !== date);
+}
+
+export function cancelRange(d: VaultData, from: string, to: string, on: boolean, lessonsOnly = true): number {
+  let n = 0;
+  for (const o of occurrences(d, from, to, false)) {
+    if (o.appt.plannerSessionId || (lessonsOnly && !o.appt.isLesson)) continue;
+    if (o.cancelled === on) continue;
+    setCancelled(d, o.appt.id, o.date, on);
+    n++;
+  }
+  return n;
 }
 
 export function openVerantwoordingen(d: VaultData): Occ[] {

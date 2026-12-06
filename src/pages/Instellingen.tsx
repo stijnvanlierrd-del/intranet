@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Cloud, Download, Fingerprint, HardDrive, KeyRound, Lock, Plus, RotateCcw, Trash2, Upload, UserPlus } from 'lucide-react';
 import { signOut } from '../lib/neon';
 import { EXT } from '../lib/mode';
-import { Card, download, Empty, Field, PageHead, TimeInput } from '../components/ui';
+import { Card, download, Empty, Field, PageHead, TimeInput, useRoute } from '../components/ui';
+import { RoosterKoppelen } from '../components/Rooster';
 import { unsealJson } from '../lib/crypto';
 import { fmtDM, iso, uid } from '../lib/dates';
 import { DEFAULT_SETTINGS, SUBJECTS } from '../lib/seed';
@@ -14,7 +15,7 @@ import { canPickFolders, changePassword, DirHandle, getDir, isLocalhost, pickFol
 type Tab = 'algemeen' | 'rooster' | 'personen' | 'beveiliging' | 'gegevens' | 'sneltoetsen';
 const TABS: [Tab, string][] = [
   ['algemeen', 'Algemeen'],
-  ['rooster', 'Lestijden'],
+  ['rooster', 'Rooster'],
   ['personen', 'Personen'],
   ['beveiliging', 'Beveiliging'],
   ['gegevens', 'Gegevens'],
@@ -70,6 +71,7 @@ function Lestijden() {
   const s = d.settings;
   return (
     <div className="dash">
+      <RoosterKoppelen />
       <Card title="Lesuren" sub="Na het laatste lesuur tellen de nummers gewoon door in je agenda." className="span2">
         <table className="t">
           <thead>
@@ -528,7 +530,11 @@ function Sneltoetsen() {
 }
 
 export default function Instellingen() {
-  const [tab, setTab] = useState<Tab>('algemeen');
+  const route = useRoute();
+  const [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === route[1]) ? (route[1] as Tab) : 'algemeen');
+  useEffect(() => {
+    if (TABS.some(([k]) => k === route[1])) setTab(route[1] as Tab);
+  }, [route[1]]);
   return (
     <>
       <PageHead title="Instellingen" crumb="Instellingen" />

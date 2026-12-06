@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, User, UserX, Users, X } from 'lucide-react';
+import { Ban, CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, Undo2, User, UserX, Users, X } from 'lucide-react';
 import EventModal, { VerantwoordForm } from '../components/EventModal';
 import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
-import { deadlinesOn, Occ, occurrences, openVerantwoordingen } from '../lib/agenda';
+import { deadlinesOn, Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
+import { syncRooster, VervallenModal } from '../components/Rooster';
 import { addDays, capital, DAYS_SHORT, fmtLong, fromMin, isoWeek, MONTHS, nowTime, parseIso, shortTime, startOfWeek, toMin, today, uid, weekday } from '../lib/dates';
 import { fetchIcs, parseIcs } from '../lib/ics';
 import { toast, update, useData } from '../lib/store';
@@ -112,6 +113,17 @@ function Calendars({ onClose }: { onClose: () => void }) {
               })}
               style={{ width: 30, height: 30, border: 0, background: 'none' }}
             />
+            {c.kind === 'rooster' && (
+              c.url ? (
+                <button className="btn sm icon" aria-label="Rooster bijwerken" title="Rooster bijwerken" onClick={() => void syncRooster()}>
+                  <RefreshCw size={14} />
+                </button>
+              ) : (
+                <button className="btn sm" onClick={() => { onClose(); go('instellingen/rooster'); }}>
+                  <Link2 size={14} /> Koppelen
+                </button>
+              )
+            )}
             {c.kind === 'abonnement' && c.url && (
               <button className="btn sm icon" aria-label="Bijwerken" onClick={() => void refresh(c.id, c.url ?? '')}>
                 <RefreshCw size={14} />
@@ -221,6 +233,16 @@ function Verantwoorden() {
                   <ChevronLeft size={16} /> Vorige
                 </button>
                 <div className="row">
+                  <button
+                    className="btn"
+                    title="De les ging niet door, dan hoef je niets te verantwoorden"
+                    onClick={() => {
+                      update((dd) => setCancelled(dd, cur.appt.id, cur.date, true));
+                      toast(`${cur.appt.title} is vervallen`, 'info');
+                    }}
+                  >
+                    <Ban size={16} /> Les vervallen
+                  </button>
                   <button className="btn" onClick={() => quick(cur)}>
                     <Check size={16} /> Snel: aanwezig
                   </button>
@@ -267,6 +289,7 @@ function AgendaMain() {
   const [pop, setPop] = useState<{ occ: Occ; rect: DOMRect } | null>(null);
   const [newAt, setNewAt] = useState<{ date: string; start?: string; end?: string } | null>(null);
   const [cals, setCals] = useState(false);
+  const [vervallen, setVervallen] = useState(false);
   const [side, setSide] = useState(() => localStorage.getItem('intranet.agendaSide') === 'open');
   const [allDayOpen, setAllDayOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -337,6 +360,9 @@ function AgendaMain() {
                 <span className="pill orange">{open}</span> verantwoorden
               </button>
             )}
+            <button className="btn outline" onClick={() => setVervallen(true)}>
+              <CalendarX2 size={16} /> Laten vervallen
+            </button>
             <button className="btn outline" onClick={() => window.print()}>
               <Printer size={16} /> Afdrukken
             </button>
@@ -533,6 +559,7 @@ function AgendaMain() {
       {occ && <EventModal occ={occ} onClose={() => setOcc(null)} />}
       {newAt && <EventModal newAt={newAt} onClose={() => setNewAt(null)} />}
       {cals && <Calendars onClose={() => setCals(false)} />}
+      {vervallen && <VervallenModal onClose={() => setVervallen(false)} from={days.includes(t) ? t : days[0]} />}
     </>
   );
 }
@@ -592,8 +619,23 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
         <div className="pop-sep" />
         <div className="pop-row"><Clock size={18} /> {dayText} • {shortTime(o.start)} - {shortTime(o.end)}</div>
         {o.appt.location && <div className="pop-row"><MapPin size={18} /> {o.appt.location}</div>}
-        {!v && o.appt.isLesson && o.date <= today() && (
+        {!v && !o.cancelled && o.appt.isLesson && o.date <= today() && (
           <div className="pop-row"><Check size={18} /> <button className="linkbtn" onClick={onExpand}>Nog niet verantwoord: nu verantwoorden</button></div>
+        )}
+        {!o.appt.plannerSessionId && (
+          <div className="pop-row">
+            {o.cancelled ? <Undo2 size={18} /> : <Ban size={18} />}
+            <button
+              className="linkbtn"
+              onClick={() => {
+                update((dd) => setCancelled(dd, o.appt.id, o.date, !o.cancelled));
+                toast(o.cancelled ? `${o.appt.title} gaat weer door` : `${o.appt.title} vervalt`, 'info');
+                onClose();
+              }}
+            >
+              {o.cancelled ? 'Gaat toch door' : o.appt.isLesson ? 'Les laten vervallen' : 'Laten vervallen'}
+            </button>
+          </div>
         )}
         {(tasks.length > 0 || o.appt.note) && <div className="pop-sep" />}
         {tasks.length > 0 && (

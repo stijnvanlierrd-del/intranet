@@ -10,6 +10,7 @@ import QuickAdd from './components/QuickAdd';
 import SearchAsk from './components/SearchAsk';
 import { go, useRoute } from './components/ui';
 import { openVerantwoordingen } from './lib/agenda';
+import { syncRoosterIfStale } from './components/Rooster';
 import { dirReady, getDir, readStickFromDir } from './lib/vault';
 import { getSession, lock, openLocal, persistNow, setSessionStick, setUi, toast, useData, useMaybeData, useSync, useUi } from './lib/store';
 import Vandaag from './pages/Vandaag';
@@ -72,6 +73,12 @@ function Shell() {
   useEffect(() => {
     if (!route[0]) go('vandaag');
   }, [route]);
+
+  useEffect(() => {
+    syncRoosterIfStale();
+    const t = window.setInterval(syncRoosterIfStale, 30 * 60 * 1000);
+    return () => window.clearInterval(t);
+  }, []);
 
   useEffect(() => setDrawer(false), [route[0]]);
 

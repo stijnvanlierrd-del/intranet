@@ -1,5 +1,5 @@
 import { addDays, startOfWeek, today } from './dates';
-import { Appointment, Grade, Settings, VaultData } from './types';
+import { Grade, Settings, VaultData } from './types';
 
 export const SUBJECTS = [
   'Nederlands', 'Engels', 'Frans', 'Duits', 'Latijn', 'Grieks', 'Wiskunde', 'Natuurkunde',
@@ -36,35 +36,6 @@ export const DEFAULT_SETTINGS: Settings = {
   autoLockMinutes: 30,
   agendaView: 'schoolweek',
 };
-
-const ROSTER: [number, number, string, string][] = [
-  [1, 1, 'Latijn', '123'], [1, 2, 'Economie', '103'], [1, 3, 'Natuurkunde', '123'], [1, 4, 'Frans', '109'], [1, 5, 'Wiskunde', '127'], [1, 6, 'Duits', '115'],
-  [2, 5, 'Nederlands', '004'], [2, 6, 'Grieks', '114'], [2, 7, 'Engels', '117'],
-  [3, 1, 'Scheikunde', '205'], [3, 2, 'Onderzoekend leren', '020'], [3, 3, 'Mentorles', '110'], [3, 4, 'Economie', '103'], [3, 5, 'Biologie', '202'], [3, 6, 'Engels', '117'],
-  [4, 1, 'Scheikunde', '205'], [4, 2, 'Wiskunde', '214'], [4, 3, 'Nederlands', '113'], [4, 4, 'Duits', '115'], [4, 5, 'Beeldende vorming', '004'], [4, 6, 'Beeldende vorming', '004'],
-  [5, 1, 'Aardrijkskunde', '020'], [5, 2, 'Geschiedenis', '019'], [5, 3, 'Grieks', '114'], [5, 4, 'Biologie', '202'], [5, 5, 'Latijn', '110'], [5, 6, 'Engels', '117'],
-];
-
-function roster(settings: Settings): Appointment[] {
-  const monday = startOfWeek(today());
-  return ROSTER.map(([day, nr, subject, room], i) => {
-    const slot = settings.lessons.find((l) => l.nr === nr) ?? settings.lessons[0];
-    return {
-      id: `les-${i}`,
-      calendarId: 'rooster',
-      title: subject,
-      subject,
-      date: addDays(monday, day - 1),
-      start: slot.start,
-      end: slot.end,
-      location: room,
-      isLesson: true,
-      repeat: 'weekly',
-      cancelledDates: [],
-      personIds: [],
-    };
-  });
-}
 
 function sampleGrades(): Grade[] {
   const t = today();
@@ -111,7 +82,7 @@ export function seedVault(name: string): VaultData {
     gradeColumns[g.subject] = Array.from(new Set([...(gradeColumns[g.subject] ?? []), g.column]));
   }
   return {
-    version: 1,
+    version: 2,
     updatedAt: new Date().toISOString(),
     settings,
     calendars: [
@@ -121,7 +92,6 @@ export function seedVault(name: string): VaultData {
       { id: 'webgen', name: 'WebGen', color: '#1d4f9a', visible: true, kind: 'eigen' },
     ],
     appointments: [
-      ...roster(settings),
       {
         id: 'a-sport', calendarId: 'eigen', title: 'Sporten', date: addDays(startOfWeek(t), 1), start: '17:00', end: '18:30',
         location: 'Sporthal', repeat: 'weekly', cancelledDates: [], personIds: [],

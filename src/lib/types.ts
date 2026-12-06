@@ -20,6 +20,7 @@ export interface CalendarDef {
   kind: CalendarKind;
   url?: string;
   lastSync?: string;
+  since?: string;
 }
 
 export interface Appointment {

@@ -193,7 +193,11 @@ export default function Vandaag() {
                   })}
                 </ol>
               ) : (
-                <Empty text="Geen lessen gevonden." action="Rooster bekijken" onAction={() => go('agenda')} />
+                d.calendars.find((c) => c.id === 'rooster')?.url ? (
+                  <Empty text="Geen lessen gevonden." action="Rooster bekijken" onAction={() => go('agenda')} />
+                ) : (
+                  <Empty text="Nog geen rooster gekoppeld. Plak de ics-link van je rooster in Instellingen." action="Rooster koppelen" onAction={() => go('instellingen/rooster')} />
+                )
               )}
             </Panel>
           )}
