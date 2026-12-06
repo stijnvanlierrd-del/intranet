@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Bytes, importVaultKey, random, sealJson, unsealJson } from './crypto';
 import { idb } from './idb';
-import { seedVault } from './seed';
+import { SEED_IDS, seedVault } from './seed';
 import { Header, readVaultFile, removeVaultFromDir, saveHeader, saveVaultFile, StickKey, Unlocked, VaultFile } from './vault';
 import { VaultData } from './types';
 import { EXT } from './mode';
@@ -83,11 +83,52 @@ function dropSeedRooster(d: VaultData): VaultData {
   };
 }
 
+function dropSeedData(d: VaultData): VaultData {
+  if (d.version >= 3) return d;
+  const out = <T extends { id: string }>(xs: T[] | undefined, ids: string[]) => (xs ?? []).filter((x) => !ids.includes(x.id));
+  const S = SEED_IDS;
+  const grades = out(d.grades, S.grades);
+  const used = new Set(grades.map((g) => `${g.subject}|${g.column}`));
+  const seedCols = new Set(d.grades.filter((g) => S.grades.includes(g.id)).map((g) => `${g.subject}|${g.column}`));
+  const gradeColumns: Record<string, string[]> = {};
+  for (const [subject, cols] of Object.entries(d.gradeColumns ?? {})) {
+    const keep = cols.filter((c) => used.has(`${subject}|${c}`) || !seedCols.has(`${subject}|${c}`));
+    if (keep.length) gradeColumns[subject] = keep;
+  }
+  const persons = out(d.persons, S.persons);
+  const strip = (ids: string[]) => ids.filter((id) => !S.persons.includes(id));
+  const removedPlanner = new Set(S.planner);
+  return {
+    ...d,
+    version: 3,
+    appointments: out(d.appointments, S.appointments).map((a) => ({ ...a, personIds: strip(a.personIds) })),
+    persons,
+    tasks: out(d.tasks, S.tasks),
+    school: out(d.school, S.school),
+    grades,
+    gradeColumns,
+    absences: out(d.absences, S.absences),
+    transactions: out(d.transactions, S.transactions),
+    projects: out(d.projects, S.projects),
+    notes: out(d.notes, S.notes),
+    planner: d.planner.filter((p) => !removedPlanner.has(p.id)),
+    folders: (d.folders ?? []).filter((f) => !['fd1', 'fd2', 'fd3'].includes(f.id) || (d.files ?? []).some((x) => x.folderId === f.id)),
+    verantwoordingen: Object.fromEntries(
+      Object.entries(d.verantwoordingen ?? {})
+        .filter(([k]) => !/^(les-\d+|planner-pl1|a-sport|a-klant)@/.test(k))
+        .map(([k, v]) => [k, { ...v, personIds: strip(v.personIds) }]),
+    ),
+    magisterImportedAt: undefined,
+  };
+}
+
 export function openSession(s: Session, d: VaultData, openedFrom: string) {
   session = s;
-  data = dropSeedRooster(calmColors(d));
+  const before = d.version;
+  data = dropSeedData(dropSeedRooster(calmColors(d)));
   sync = { saving: false, openedFrom };
   emit();
+  if (before < 3) scheduleSave(500);
 }
 
 export async function openLocal(): Promise<void> {
