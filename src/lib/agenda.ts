@@ -1,5 +1,5 @@
 import { addDays, diffDays, fromMin, nowTime, toMin, today, weekday } from './dates';
-import { Appointment, CalendarDef, PlannerSession, Repeat, Settings, VaultData } from './types';
+import { Appointment, CalendarDef, ItemKind, LessonItem, Repeat, Settings, VaultData } from './types';
 
 export interface Occ {
   key: string;
@@ -64,24 +64,8 @@ export function lesLabel(settings: Settings, start: string, end: string): string
   return last > first ? `${first}-${last}` : String(first);
 }
 
-export function plannerAppointment(p: PlannerSession): Appointment {
-  return {
-    id: `planner-${p.id}`,
-    calendarId: 'planner',
-    title: `${p.subject}: ${p.what}`,
-    subject: p.subject,
-    date: p.date,
-    start: p.start,
-    end: p.end,
-    repeat: p.repeat,
-    cancelledDates: [],
-    personIds: [],
-    plannerSessionId: p.id,
-  };
-}
-
 export function allAppointments(d: VaultData): Appointment[] {
-  return [...d.appointments, ...d.planner.map(plannerAppointment)];
+  return d.appointments;
 }
 
 export function occurrences(d: VaultData, from: string, to: string, visibleOnly = true): Occ[] {
@@ -127,7 +111,7 @@ export function setCancelled(d: VaultData, apptId: string, date: string, on: boo
 export function cancelRange(d: VaultData, from: string, to: string, on: boolean, lessonsOnly = true): number {
   let n = 0;
   for (const o of occurrences(d, from, to, false)) {
-    if (o.appt.plannerSessionId || (lessonsOnly && !o.appt.isLesson)) continue;
+    if (lessonsOnly && !o.appt.isLesson) continue;
     if (o.cancelled === on) continue;
     setCancelled(d, o.appt.id, o.date, on);
     n++;
@@ -148,21 +132,15 @@ export function openVerantwoordingen(d: VaultData): Occ[] {
   );
 }
 
-export interface Deadline {
-  id: string;
-  date: string;
-  label: string;
-  kind: 'huiswerk' | 'toets' | 'taak' | 'project';
-  done: boolean;
+export function itemsFor(d: VaultData, occKey: string): LessonItem[] {
+  return d.items.filter((x) => x.occKey === occKey);
 }
 
-export function deadlinesOn(d: VaultData, date: string): Deadline[] {
-  const out: Deadline[] = [];
-  for (const s of d.school) if (s.date === date) out.push({ id: s.id, date, label: `${s.subject}: ${s.title}`, kind: s.kind, done: s.done });
-  for (const t of d.tasks) if (t.deadline === date) out.push({ id: t.id, date, label: t.title, kind: 'taak', done: t.done });
-  for (const p of d.projects) if (p.deadline === date) out.push({ id: p.id, date, label: `${p.client}: ${p.name}`, kind: 'project', done: p.status === 'opgeleverd' || p.status === 'betaald' });
-  return out;
+export function itemsOn(d: VaultData, date: string): LessonItem[] {
+  return d.items.filter((x) => x.date === date);
 }
+
+export const KIND_ORDER: ItemKind[] = ['toets', 'so', 'mondeling', 'huiswerk', 'informatie'];
 
 export function nextSchoolDay(d: VaultData, from: string): string {
   for (let i = 0; i < 14; i++) {

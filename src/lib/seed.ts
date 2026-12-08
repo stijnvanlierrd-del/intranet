@@ -1,5 +1,4 @@
 import { VAKKEN } from './vakken';
-import { today } from './dates';
 import { Settings, VaultData } from './types';
 
 export const SUBJECTS = VAKKEN;
@@ -30,63 +29,41 @@ export const DEFAULT_SETTINGS: Settings = {
     { start: '10:10', end: '10:30', label: 'Pauze' },
     { start: '12:10', end: '12:40', label: 'Lunchpauze' },
   ],
-  absenceThreshold: 3,
-  autoLockMinutes: 30,
   agendaView: 'schoolweek',
 };
 
-export const SEED_IDS = {
-  appointments: ['a-sport', 'a-klant'],
-  persons: ['p1', 'p2', 'p3', 'p4'],
-  tasks: ['t1', 't2', 't3'],
-  school: ['s1', 's2', 's3', 's4'],
-  grades: Array.from({ length: 20 }, (_, i) => `g${i}`),
-  absences: ['ab1', 'ab2', 'ab3', 'ab4', 'ab5', 'ab6'],
-  transactions: ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'],
-  projects: ['w1', 'w2', 'w3'],
-  notes: ['n1', 'n2'],
-  planner: ['pl1'],
-};
-
-export function seedVault(name: string): VaultData {
-  const t = today();
-  const settings: Settings = { ...DEFAULT_SETTINGS, name };
+export function emptyData(name: string): VaultData {
   return {
-    version: 3,
+    version: 4,
     updatedAt: new Date().toISOString(),
-    settings,
+    settings: { ...DEFAULT_SETTINGS, name },
     calendars: [
       { id: 'rooster', name: 'Rooster', color: '#3a86ee', visible: true, kind: 'rooster' },
       { id: 'eigen', name: 'Persoonlijk', color: '#2a63b8', visible: true, kind: 'eigen' },
-      { id: 'planner', name: 'Schoolplanner', color: '#5ea6f6', visible: true, kind: 'planner' },
-      { id: 'webgen', name: 'WebGen', color: '#1d4f9a', visible: true, kind: 'eigen' },
     ],
     appointments: [],
     verantwoordingen: {},
     persons: [],
-    taskLists: [{ id: 'taken', name: 'Taken', color: '#3a86ee' }],
-    tasks: [],
-    school: [],
-    grades: [],
-    gradeColumns: {},
-    absences: [],
-    absenceReports: [],
-    transactions: [],
-    projects: [],
-    notes: [],
-    noteCategories: ['Algemeen', 'School', 'Persoonlijk'],
-    planner: [],
-    folders: [],
-    files: [],
-    councils: [
-      {
-        id: 'c1',
-        name: 'Leerlingenraad',
-        members: [{ id: 'm0', name: name || 'Ik', role: 'voorzitter', hasPasskey: true, joinedAt: t }],
-        invites: [],
-        meetings: [],
-      },
-    ],
-    chats: [],
+    items: [],
+    lessonNotes: {},
+  };
+}
+
+export function normalize(d: Partial<VaultData> | null | undefined, name: string): VaultData {
+  const base = emptyData(name);
+  if (!d) return base;
+  const settings = { ...base.settings, ...(d.settings ?? {}) };
+  const calendars = (d.calendars ?? base.calendars).filter((c) => c.kind === 'eigen' || c.kind === 'rooster' || c.kind === 'abonnement');
+  if (!calendars.some((c) => c.id === 'rooster')) calendars.unshift(base.calendars[0]);
+  return {
+    version: 4,
+    updatedAt: d.updatedAt ?? base.updatedAt,
+    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView },
+    calendars,
+    appointments: (d.appointments ?? []).filter((a) => calendars.some((c) => c.id === a.calendarId)),
+    verantwoordingen: d.verantwoordingen ?? {},
+    persons: d.persons ?? [],
+    items: d.items ?? [],
+    lessonNotes: d.lessonNotes ?? {},
   };
 }

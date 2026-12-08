@@ -1,10 +1,12 @@
-import { createAuthClient } from '@neon/neon-js/auth';
+import { createClient } from '@neon/neon-js';
 
-const URL = import.meta.env.VITE_NEON_AUTH_URL ?? 'https://ep-summer-cloud-bgetfhbq.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth';
+const DB_URL: string = import.meta.env.VITE_NEON_DATABASE_URL ?? 'https://ep-summer-cloud-bgetfhbq.c-9.eu-central-1.aws.neon.tech/neondb';
 
-export const authClient = createAuthClient(URL);
+export const neon = createClient(DB_URL);
+export const authClient = neon.auth;
 
 export interface NeonUser {
+  id: string;
   name: string;
   email: string;
 }
@@ -13,7 +15,7 @@ export async function currentUser(): Promise<NeonUser | null> {
   try {
     const r = await authClient.getSession();
     const u = r.data?.user;
-    return r.data?.session && u ? { name: u.name ?? '', email: u.email } : null;
+    return r.data?.session && u ? { id: u.id, name: u.name ?? '', email: u.email } : null;
   } catch {
     return null;
   }
@@ -21,27 +23,16 @@ export async function currentUser(): Promise<NeonUser | null> {
 
 function dutch(message: string | undefined): string {
   const m = (message ?? '').toLowerCase();
-  if (m.includes('invalid email or password') || m.includes('invalid password') || m.includes('user not found')) return 'E-mailadres of wachtwoord klopt niet.';
-  if (m.includes('already exists')) return 'Er bestaat al een account met dit e-mailadres.';
-  if (m.includes('password') && (m.includes('short') || m.includes('least'))) return 'Het wachtwoord is te kort (minimaal 8 tekens).';
-  if (m.includes('invalid email')) return 'Dit is geen geldig e-mailadres.';
+  if (m.includes('invalid') || m.includes('credentials') || m.includes('user not found')) return 'E-mailadres of wachtwoord klopt niet.';
   if (m.includes('verify') || m.includes('verified')) return 'Bevestig eerst je e-mailadres via de link in je mail.';
   if (m.includes('fetch') || m.includes('network')) return 'Geen verbinding met de aanmeldserver.';
+  if (m.includes('too many') || m.includes('rate')) return 'Te veel pogingen. Wacht even en probeer het opnieuw.';
   return 'Aanmelden is niet gelukt. Probeer het opnieuw.';
 }
 
 export async function signIn(email: string, password: string): Promise<string | null> {
   try {
     const r = await authClient.signIn.email({ email, password });
-    return r.error ? dutch(r.error.message) : null;
-  } catch (e) {
-    return dutch(e instanceof Error ? e.message : '');
-  }
-}
-
-export async function signUp(name: string, email: string, password: string): Promise<string | null> {
-  try {
-    const r = await authClient.signUp.email({ name, email, password });
     return r.error ? dutch(r.error.message) : null;
   } catch (e) {
     return dutch(e instanceof Error ? e.message : '');

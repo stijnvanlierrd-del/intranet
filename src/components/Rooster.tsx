@@ -23,7 +23,9 @@ export async function syncRooster(url?: string, quiet = false): Promise<boolean>
       if (cal.url !== link) cal.since = today();
       cal.url = link;
       cal.lastSync = new Date().toISOString();
-      dd.appointments = [...dd.appointments.filter((a) => a.calendarId !== 'rooster'), ...mergeRooster(dd.appointments, fresh)];
+      const t = today();
+      const used = new Set<string>([...dd.items.map((x) => x.occKey), ...Object.keys(dd.verantwoordingen), ...Object.keys(dd.lessonNotes)].map((k) => k.split('@')[0]));
+      dd.appointments = [...dd.appointments.filter((a) => a.calendarId !== 'rooster'), ...mergeRooster(dd.appointments, fresh, (a) => a.date < t || used.has(a.id))];
     });
     if (!quiet) toast(`Rooster bijgewerkt: ${fresh.length} lessen`);
     return true;

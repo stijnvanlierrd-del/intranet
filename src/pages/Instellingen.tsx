@@ -1,69 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Cloud, Download, Fingerprint, HardDrive, KeyRound, Lock, Plus, RotateCcw, Trash2, Upload, UserPlus } from 'lucide-react';
+import { Cloud, CloudOff, Download, LogOut, Plus, RotateCcw, Trash2, UserPlus } from 'lucide-react';
 import { signOut } from '../lib/neon';
-import { EXT } from '../lib/mode';
 import { Card, download, Empty, Field, PageHead, TimeInput, useRoute } from '../components/ui';
 import { RoosterKoppelen } from '../components/Rooster';
-import { unsealJson } from '../lib/crypto';
-import { fmtDM, iso, uid } from '../lib/dates';
+import { iso, uid } from '../lib/dates';
 import { DEFAULT_SETTINGS, SUBJECTS } from '../lib/seed';
-import { getSession, lock, persistNow, setSessionHeader, setSessionStick, toast, update, useData, useSync } from '../lib/store';
-import { ABS_TYPES, AbsType, PersonRole, Settings, VaultData } from '../lib/types';
-import { forgetRemembered, loadRemembered, rememberPreference, saveRemembered, setRememberPreference } from '../lib/remember';
-import { canPickFolders, changePassword, DirHandle, getDir, isLocalhost, pickFolder, readStickFromDir, readVaultFile, registerPasskey, setDir, stickKeyFile, VaultFile, writeStickToDir } from '../lib/vault';
+import { getUser, persistNow, toast, update, useData, useSync } from '../lib/store';
+import { PersonRole, Settings } from '../lib/types';
 
-type Tab = 'algemeen' | 'rooster' | 'personen' | 'beveiliging' | 'gegevens' | 'sneltoetsen';
+type Tab = 'rooster' | 'personen' | 'account';
 const TABS: [Tab, string][] = [
-  ['algemeen', 'Algemeen'],
-  ['rooster', 'Rooster'],
+  ['rooster', 'Rooster en lesuren'],
   ['personen', 'Personen'],
-  ['beveiliging', 'Beveiliging'],
-  ['gegevens', 'Gegevens'],
-  ['sneltoetsen', 'Sneltoetsen'],
+  ['account', 'Account'],
 ];
 const ROLES: PersonRole[] = ['docent', 'mentor', 'klasgenoot', 'ouder', 'anders'];
 
-function when(v: string | false | undefined): string {
-  if (v === false) return 'niet verbonden';
-  if (!v) return 'nog niet opgeslagen';
-  return `opgeslagen om ${new Date(v).toLocaleTimeString('nl-NL', { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-}
-
 function setS(fn: (s: Settings) => void) {
   update((d) => fn(d.settings));
-}
-
-function Algemeen() {
-  const d = useData();
-  const s = d.settings;
-  return (
-    <Card title="Algemeen">
-      <div className="grid2">
-        <Field label="Je naam">
-          <input className="input" value={s.name} onChange={(e) => setS((x) => { x.name = e.target.value; })} />
-        </Field>
-        <Field label="Standaardweergave agenda">
-          <select className="select" value={s.agendaView} onChange={(e) => setS((x) => { x.agendaView = e.target.value as Settings['agendaView']; })}>
-            <option value="dag">Dag</option>
-            <option value="schoolweek">Schoolweek</option>
-            <option value="week">Week</option>
-            <option value="maand">Maand</option>
-          </select>
-        </Field>
-        <Field label="Automatisch vergrendelen na (minuten zonder activiteit)">
-          <input className="input" type="number" min={1} max={240} value={s.autoLockMinutes} onChange={(e) => setS((x) => { x.autoLockMinutes = Math.max(1, Number(e.target.value) || 30); })} />
-        </Field>
-        <Field label="Afwezigheid: cel rood vanaf">
-          <input className="input" type="number" min={1} value={s.absenceThreshold} onChange={(e) => setS((x) => { x.absenceThreshold = Math.max(1, Number(e.target.value) || 3); })} />
-        </Field>
-      </div>
-      {s.hiddenTiles && s.hiddenTiles.length > 0 && (
-        <button className="btn sm" onClick={() => setS((x) => { x.hiddenTiles = []; })}>
-          <RotateCcw size={14} /> Alle tegels op Vandaag weer tonen
-        </button>
-      )}
-    </Card>
-  );
 }
 
 function Lestijden() {
@@ -192,346 +146,69 @@ function Personen() {
   );
 }
 
-function Beveiliging() {
-  const sync = useSync();
-  const autoLock = useData().settings.autoLockMinutes;
-  const s = getSession();
-  const [dirs, setDirs] = useState<{ stick?: string; icloud?: string }>({});
-  const [pw, setPw] = useState({ a: '', b: '' });
-  const [busy, setBusy] = useState(false);
-  const [remembered, setRemembered] = useState<boolean | null>(null);
-  useEffect(() => {
-    void loadRemembered().then((r) => setRemembered(!!r?.password));
-  }, []);
-
-  const refresh = async () => {
-    const [st, ic] = await Promise.all([getDir('stickDir'), getDir('icloudDir')]);
-    setDirs({ stick: st?.name, icloud: ic?.name });
-  };
-  useEffect(() => {
-    void refresh();
-  }, []);
-
-  if (!s) return null;
-  const h = s.header;
-
-  const chooseStick = async () => {
-    try {
-      const dir: DirHandle = await pickFolder('intranet-stick');
-      const found = await readStickFromDir(dir);
-      if (found && found.stickId !== h.stickId) return toast('Op deze stick staat een sleutel van een andere kluis.', 'fout');
-      if (!found) {
-        if (!s.stick) return toast('Deze map heeft nog geen sleutel. Open de kluis eerst met de stick-sleutel.', 'fout');
-        await writeStickToDir(dir, s.stick);
-      }
-      await setDir('stickDir', dir);
-      setSessionStick(found ?? s.stick);
-      await persistNow();
-      await refresh();
-      toast('Stick gekoppeld als sleutel.');
-    } catch (e) {
-      if (e instanceof Error && e.name !== 'AbortError') toast(e.message, 'fout');
-    }
-  };
-
-  const chooseIcloud = async () => {
-    try {
-      const dir = await pickFolder('intranet-icloud');
-      await setDir('icloudDir', dir);
-      await persistNow();
-      await refresh();
-      toast('iCloud Drive-map gekoppeld.');
-    } catch (e) {
-      if (e instanceof Error && e.name !== 'AbortError') toast(e.message, 'fout');
-    }
-  };
-
-  const passkey = async () => {
-    setBusy(true);
-    try {
-      const nh = await registerPasskey(h, s.unlocked, s.stick);
-      setSessionHeader(nh);
-      toast(nh.passkey?.mode === 'prf' ? 'Passkey (Touch ID) ingesteld.' : 'Passkey ingesteld met een sleutel op dit apparaat.');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Passkey instellen mislukt.', 'fout');
-    }
-    setBusy(false);
-  };
-
-  const password = async () => {
-    if (pw.a.length < 8) return toast('Kies een wachtwoord van minstens 8 tekens.', 'fout');
-    if (pw.a !== pw.b) return toast('De wachtwoorden zijn niet gelijk.', 'fout');
-    if (!s.stick) return toast('Steek de stick in om je wachtwoord te wijzigen.', 'fout');
-    setBusy(true);
-    try {
-      setSessionHeader(await changePassword(h, s.unlocked, s.stick, pw.a));
-      if (rememberPreference() && remembered) await saveRemembered(h.name, pw.a);
-      setPw({ a: '', b: '' });
-      toast('Wachtwoord gewijzigd.');
-    } catch {
-      toast('Wachtwoord wijzigen mislukt.', 'fout');
-    }
-    setBusy(false);
-  };
-
-  return (
-    <div className="dash">
-      <Card title="Opslag" className="span2">
-        <ul className="list">
-          <li>
-            <HardDrive size={18} color="var(--blue)" />
-            <span style={{ flex: 1 }}>
-              <b>Stick</b> {h.stickLabel} <span className="muted small">({h.stickId})</span>
-              <div className="small muted">{EXT ? `Sleutel en al je gegevens staan op de stick · ${when(sync.stick)} · ` : 'Alleen de sleutel staat op de stick, je gegevens niet · '}{dirs.stick ? `map: ${dirs.stick}` : 'nog geen map gekoppeld'}{s.stick ? ' · sleutel aanwezig' : ' · stick niet ingestoken'}</div>
-            </span>
-            <button className="btn sm" onClick={() => void chooseStick()} disabled={!canPickFolders()}>Map kiezen</button>
-          </li>
-          {!EXT && <li>
-            <Cloud size={18} color="var(--blue)" />
-            <span style={{ flex: 1 }}>
-              <b>iCloud Drive</b> <span className="pill">hier staan je gegevens</span>
-              <div className="small muted">{dirs.icloud ? `Map: ${dirs.icloud} · ${when(sync.icloud)}` : 'Nog geen map gekoppeld: kies je Intranet-map in iCloud Drive'}</div>
-            </span>
-            <span className="row" style={{ gap: 6 }}>
-              {dirs.icloud && (
-                <button className="btn sm ghost" onClick={() => void setDir('icloudDir', null).then(refresh)}>Loskoppelen</button>
-              )}
-              <button className="btn sm" onClick={() => void chooseIcloud()} disabled={!canPickFolders()}>Map kiezen</button>
-            </span>
-          </li>}
-          {!EXT && <li>
-            <Lock size={18} color="var(--blue)" />
-            <span style={{ flex: 1 }}>
-              <b>Deze browser</b>
-              <div className="small muted">{when(sync.local)} · geopend vanaf {sync.openedFrom ?? 'onbekend'}</div>
-            </span>
-            <button className="btn sm" onClick={() => void persistNow().then(() => toast('Overal opgeslagen'))}>Nu opslaan</button>
-          </li>}
-          {EXT && <li>
-            <Lock size={18} color="var(--blue)" />
-            <span style={{ flex: 1 }}>
-              <b>Deze browser</b>
-              <div className="small muted">Bewaart geen gegevens. Alles staat op de stick.</div>
-            </span>
-            <button className="btn sm" onClick={() => void persistNow().then(() => toast('Opgeslagen op de stick'))}>Nu opslaan</button>
-          </li>}
-        </ul>
-        {!canPickFolders() && (
-          <p className="small muted" style={{ marginTop: 10 }}>
-            Deze browser kan geen mappen koppelen. Open Intranet in Chrome, Edge of Arc om automatisch in iCloud Drive op te slaan. Hier werkt de stick met het sleutelbestand.
-          </p>
-        )}
-      </Card>
-      <Card title="Ontgrendelen">
-        <ul className="list">
-          <li><KeyRound size={16} /> <span style={{ flex: 1 }}>Gebruikersnaam + wachtwoord</span> <span className={`pill ${h.wraps.pwUser ? 'green' : 'gray'}`}>{h.wraps.pwUser ? 'aan' : 'na volgende keer inloggen'}</span></li>
-          <li><KeyRound size={16} /> <span style={{ flex: 1 }}>Stick + wachtwoord</span> <span className="pill green">aan</span></li>
-          <li>
-            <UserPlus size={16} /> <span style={{ flex: 1 }}>Gebruikersnaam en wachtwoord onthouden op deze Mac</span>
-            {remembered ? (
-              <button
-                className="btn sm"
-                onClick={() => {
-                  void forgetRemembered().then(() => {
-                    setRememberPreference(false);
-                    setRemembered(false);
-                    toast('Opgeslagen inloggegevens vergeten.');
-                  });
-                }}
-              >
-                Vergeten
-              </button>
-            ) : (
-              <span className="pill gray">uit</span>
-            )}
-          </li>
-          <li><Fingerprint size={16} /> <span style={{ flex: 1 }}>Stick + passkey</span> <span className={`pill ${h.wraps.passkeyStick ? 'green' : 'gray'}`}>{h.wraps.passkeyStick ? 'aan' : 'uit'}</span></li>
-          <li><Fingerprint size={16} /> <span style={{ flex: 1 }}>Alleen passkey (alleen op localhost)</span> <span className={`pill ${h.wraps.passkeyOnly ? 'green' : 'gray'}`}>{h.wraps.passkeyOnly ? 'aan' : 'uit'}</span></li>
-        </ul>
-        <button className="btn primary" style={{ marginTop: 10 }} disabled={busy} onClick={() => void passkey()}>
-          <Fingerprint size={16} /> {h.passkey ? 'Passkey opnieuw instellen' : 'Passkey instellen'}
-        </button>
-        {!isLocalhost() && <p className="small muted">Ontgrendelen met alleen een passkey kan alleen als je Intranet op deze Mac opent (localhost).</p>}
-      </Card>
-      <Card title="Wachtwoord wijzigen">
-        <div className="stack" style={{ gap: 10 }}>
-          <Field label="Nieuw wachtwoord">
-            <input className="input" type="password" autoComplete="new-password" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} />
-          </Field>
-          <Field label="Herhaal">
-            <input className="input" type="password" autoComplete="new-password" value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void password()} />
-          </Field>
-          <button className="btn primary" disabled={busy} onClick={() => void password()}>Wijzigen</button>
-        </div>
-      </Card>
-      <Card title="Stick-sleutel">
-        <p className="small">De stick-sleutel is een van de drie sleutels van je kluis. Bewaar een reservekopie op een veilige plek.</p>
-        <button className="btn" disabled={!s.stick} onClick={() => s.stick && download(`${h.stickLabel || 'stick'}.intranet-sleutel`, stickKeyFile(s.stick))}>
-          <Download size={16} /> Stick-sleutel downloaden
-        </button>
-      </Card>
-      <Card title="Vergrendelen">
-        <p className="small">Intranet vergrendelt vanzelf als de stick eruit gaat, na {autoLock} minuten zonder activiteit, of met ⌘⇧L.</p>
-        <button className="btn danger" onClick={() => lock()}>
-          <Lock size={16} /> Nu vergrendelen
-        </button>
-        {!EXT && <button className="btn outline" style={{ marginLeft: 8 }} onClick={() => { lock(); void signOut(); }}>
-          Afmelden bij account
-        </button>}
-      </Card>
-    </div>
-  );
-}
-
-function splitLine(line: string): string[] {
-  return line.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((x) => x.trim().replace(/^"|"$/g, ''));
-}
-
-function toIso(v: string): string {
-  const m = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
-  return iso(new Date());
-}
-
-function Gegevens() {
+function Account() {
   const d = useData();
-  const [kind, setKind] = useState<'cijfers' | 'afwezigheid'>('cijfers');
-  const [text, setText] = useState('');
-
-  const exportBackup = async () => {
-    await persistNow();
-    const f = await readVaultFile('local');
-    if (!f) return toast('Er is nog geen kluis opgeslagen.', 'fout');
-    download(`intranet-backup-${iso(new Date())}.json`, JSON.stringify(f), 'application/json');
-  };
-
-  const importBackup = async (file: File | undefined) => {
-    const s = getSession();
-    if (!file || !s) return;
-    try {
-      const f = JSON.parse(await file.text()) as VaultFile;
-      const v = await unsealJson<VaultData>(s.unlocked.key, f.payload);
-      update((dd) => {
-        Object.assign(dd, v);
-      });
-      toast(`Back-up van ${fmtDM(f.updatedAt.slice(0, 10))} teruggezet.`);
-    } catch {
-      toast('Deze back-up hoort niet bij deze kluis of is beschadigd.', 'fout');
-    }
-  };
-
-  const runImport = () => {
-    const rows = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map(splitLine);
-    const body = rows.filter((r) => !/^(vak|datum)$/i.test(r[0]));
-    if (!body.length) return toast('Plak eerst regels uit Magister.', 'fout');
-    let n = 0;
-    update((dd) => {
-      for (const r of body) {
-        if (kind === 'cijfers') {
-          const [subject, description, value, weight, date] = r;
-          const v = Number((value ?? '').replace(',', '.'));
-          if (!subject || Number.isNaN(v)) continue;
-          const column = (description || `T${(dd.gradeColumns[subject]?.length ?? 0) + 1}`).slice(0, 18);
-          dd.gradeColumns[subject] = Array.from(new Set([...(dd.gradeColumns[subject] ?? []), column]));
-          dd.grades.push({ id: uid(), subject, column, description: description || column, value: v, weight: Number((weight ?? '1').replace(',', '.')) || 1, date: toIso(date ?? ''), period: 1 });
-        } else {
-          const [date, les, subject, type, geo] = r;
-          const t = (ABS_TYPES.find((x) => x === (type ?? '').toLowerCase()) ?? 'afwezig') as AbsType;
-          if (!date) continue;
-          dd.absences.push({ id: uid(), date: toIso(date), lesNr: Number(les) || undefined, subject: subject || 'Onbekend', type: t, geoorloofd: /^(ja|j|geoorloofd|true|1)$/i.test(geo ?? ''), note: '', source: 'magister' });
-        }
-        n++;
-      }
-      if (n) dd.magisterImportedAt = new Date().toISOString();
-    });
-    toast(n ? `${n} regels ingelezen` : 'Geen geldige regels gevonden.', n ? 'ok' : 'fout');
-    if (n) setText('');
-  };
-
+  const sync = useSync();
+  const user = getUser();
+  const s = d.settings;
   return (
     <div className="dash">
-      <Card title="Magister-gegevens inlezen" className="span2" sub={d.magisterImportedAt ? `Laatst ingelezen op ${fmtDM(d.magisterImportedAt.slice(0, 10))}` : 'Eenmalig je cijfers en afwezigheid uit Magister overnemen.'}>
-        <div className="seg" style={{ marginBottom: 10 }}>
-          <button className={kind === 'cijfers' ? 'on' : ''} onClick={() => setKind('cijfers')}>Cijfers</button>
-          <button className={kind === 'afwezigheid' ? 'on' : ''} onClick={() => setKind('afwezigheid')}>Afwezigheid</button>
+      <Card title="Account">
+        <div className="grid2">
+          <Field label="Je naam">
+            <input className="input" value={s.name} onChange={(e) => setS((x) => { x.name = e.target.value; })} />
+          </Field>
+          <Field label="Aangemeld als">
+            <input className="input" value={user?.email ?? ''} readOnly />
+          </Field>
+          <Field label="Standaardweergave agenda">
+            <select className="select" value={s.agendaView} onChange={(e) => setS((x) => { x.agendaView = e.target.value as Settings['agendaView']; })}>
+              <option value="dag">Dag</option>
+              <option value="schoolweek">Schoolweek</option>
+              <option value="week">Week</option>
+              <option value="maand">Maand</option>
+            </select>
+          </Field>
         </div>
-        <p className="small muted">
-          {kind === 'cijfers'
-            ? 'Eén cijfer per regel: vak; omschrijving; cijfer; weging; datum (dd-mm-jjjj). Kopiëren uit een Magister-tabel of Excel werkt ook.'
-            : `Eén registratie per regel: datum; lesuur; vak; soort (${ABS_TYPES.join(', ')}); geoorloofd (ja/nee).`}
+        <p className="muted small">Nieuwe accounts aanmaken is uitgeschakeld. Alleen bestaande accounts kunnen zich aanmelden.</p>
+        <button
+          className="btn outline"
+          onClick={async () => {
+            await persistNow();
+            await signOut();
+          }}
+        >
+          <LogOut size={16} /> Afmelden
+        </button>
+      </Card>
+      <Card title="Opslag">
+        <p className="row" style={{ gap: 8 }}>
+          {sync.error ? <CloudOff size={18} /> : <Cloud size={18} />}
+          {sync.error
+            ? `Opslaan mislukt: ${sync.error}. Er wordt opnieuw geprobeerd.`
+            : sync.saving
+              ? 'Bezig met opslaan…'
+              : sync.savedAt
+                ? `Opgeslagen in de cloud om ${new Date(sync.savedAt).toLocaleTimeString('nl-NL', { hourCycle: 'h23', hour: '2-digit', minute: '2-digit' })}`
+                : 'Alles staat in de cloud.'}
         </p>
-        <textarea
-          className="textarea"
-          style={{ minHeight: 160, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13 }}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={kind === 'cijfers' ? 'Wiskunde; Hoofdstuk 3; 7,4; 2; 12-11-2026' : '14-11-2026; 3; Engels; te laat; nee'}
-        />
-        <div className="row" style={{ marginTop: 10 }}>
-          <button className="btn primary" onClick={runImport}><Upload size={16} /> Inlezen</button>
-          <label className="btn">
-            Bestand kiezen (.csv)
-            <input type="file" accept=".csv,.txt,.tsv" hidden onChange={(e) => { void e.target.files?.[0]?.text().then(setText); e.target.value = ''; }} />
-          </label>
+        <p className="muted small">Je agenda, huiswerk, verantwoordingen en lesuren worden bewaard in je account, niet meer op dit apparaat.</p>
+        <div className="row">
+          <button className="btn sm" onClick={() => persistNow().then(() => toast('Opgeslagen.'))}>
+            <Cloud size={14} /> Nu opslaan
+          </button>
+          <button className="btn sm ghost" onClick={() => download(`agenda-${iso(new Date())}.json`, JSON.stringify(d, null, 2), 'application/json')}>
+            <Download size={14} /> Kopie downloaden
+          </button>
         </div>
-      </Card>
-      <Card title="Back-up">
-        <p className="small">Een back-up is net zo versleuteld als je kluis. Alleen jij kunt hem openen.</p>
-        <div className="stack" style={{ gap: 8 }}>
-          <button className="btn" onClick={() => void exportBackup()}><Download size={16} /> Back-up downloaden</button>
-          <label className="btn">
-            <Upload size={16} /> Back-up terugzetten
-            <input type="file" accept=".json" hidden onChange={(e) => { void importBackup(e.target.files?.[0]); e.target.value = ''; }} />
-          </label>
-        </div>
-      </Card>
-      <Card title="Wat dit apparaat wel en niet kan" className="span3">
-        <ul style={{ margin: 0, paddingLeft: 18 }} className="small">
-          <li>De stick wordt herkend aan de sleutel op de stick (met een eigen serienummer), niet aan het hardware-serienummer: een browser mag dat niet uitlezen.</li>
-          <li>Het sleuteldeel dat bij Neon zou staan, wordt nu in deze browser bewaard. Een eigen server is nodig om dat deel echt los te houden.</li>
-          <li>Automatisch starten bij het inloggen op de Mac en opnieuw starten na een crash vraagt een klein hulpprogramma op de Mac. De pagina's zelf kunnen op Vercel of op localhost staan.</li>
-          <li>De AI draait volledig in deze pagina, zonder internet. Apple Intelligence kan pas meedoen met dat hulpprogramma op de Mac.</li>
-        </ul>
       </Card>
     </div>
-  );
-}
-
-function Sneltoetsen() {
-  const rows: [string, string][] = [
-    ['⌘K', 'Snel toevoegen'],
-    ['⌘J', 'Zoeken of een vraag stellen'],
-    ['⌘⇧L', 'Vergrendelen'],
-    ['⌘1', 'Vandaag'],
-    ['⌘2', 'Agenda'],
-    ['⌘3', 'Planner'],
-    ['⌘4', "To-do's"],
-    ['⌘5', 'School'],
-    ['⌘6', 'Cijfers'],
-    ['⌘7', 'Afwezigheid'],
-    ['⌘8', 'Financiën'],
-    ['⌘9', 'Notities'],
-  ];
-  return (
-    <Card title="Sneltoetsen">
-      <table className="t">
-        <tbody>
-          {rows.map(([k, v]) => (
-            <tr key={k}>
-              <td style={{ width: 90 }}><kbd className="kbdkey">{k}</kbd></td>
-              <td>{v}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
   );
 }
 
 export default function Instellingen() {
   const route = useRoute();
-  const [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === route[1]) ? (route[1] as Tab) : 'algemeen');
+  const [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === route[1]) ? (route[1] as Tab) : 'rooster');
   useEffect(() => {
     if (TABS.some(([k]) => k === route[1])) setTab(route[1] as Tab);
   }, [route[1]]);
@@ -539,16 +216,13 @@ export default function Instellingen() {
     <>
       <PageHead title="Instellingen" crumb="Instellingen" />
       <div className="tabs" style={{ marginBottom: 16 }}>
-        {TABS.filter(([k]) => !(EXT && k === 'beveiliging')).map(([k, l]) => (
+        {TABS.map(([k, l]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
-      {tab === 'algemeen' && <Algemeen />}
       {tab === 'rooster' && <Lestijden />}
       {tab === 'personen' && <Personen />}
-      {tab === 'beveiliging' && <Beveiliging />}
-      {tab === 'gegevens' && <Gegevens />}
-      {tab === 'sneltoetsen' && <Sneltoetsen />}
+      {tab === 'account' && <Account />}
     </>
   );
 }

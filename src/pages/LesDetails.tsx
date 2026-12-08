@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronUp, Clock, MapPin, Maximize2, Minimize2, Paperclip, User, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp, Clock, MapPin, Maximize2, Minimize2, User, Users } from 'lucide-react';
 import { VerantwoordForm } from '../components/EventModal';
 import { Empty, go, PageHead } from '../components/ui';
-import { Occ, occurrences } from '../lib/agenda';
+import { itemsFor, Occ, occurrences } from '../lib/agenda';
+import LessonItems from '../components/LessonItems';
 import { addDays, DAYS_LONG, DAYS_SHORT, fmtLong, MONTHS, parseIso, shortTime, today, weekday } from '../lib/dates';
 import { toast, update, useData } from '../lib/store';
 import '../cijfers.css';
@@ -35,7 +36,7 @@ export default function LesDetails({ occKey }: { occKey: string }) {
 
   const subject = o.appt.subject ?? o.appt.title;
   const persons = o.appt.personIds.map((id) => d.persons.find((p) => p.id === id)).filter((p) => p !== undefined);
-  const tasks = d.school.filter((s) => s.date === o.date && s.subject === subject);
+  const tasks = itemsFor(d, o.key);
   const dayLessons = occurrences(d, o.date, o.date).filter((x) => x.appt.isLesson).sort((a, b) => (a.start < b.start ? -1 : 1));
   const title = [initials(subject), persons[0] ? initials(persons[0].name).toLowerCase() : '', o.cal?.name ?? ''].filter(Boolean).join(' – ');
   const dt = parseIso(o.date);
@@ -53,11 +54,11 @@ export default function LesDetails({ occKey }: { occKey: string }) {
   const openTasks = tasks.filter((x) => !x.done);
   const finish = () => {
     update((dd) => {
-      dd.school.forEach((s) => {
-        if (s.date === o.date && s.subject === subject) s.done = true;
+      dd.items.forEach((s) => {
+        if (s.occKey === o.key) s.done = true;
       });
     });
-    toast('Huiswerk afgerond.');
+    toast('Alles voor dit uur afgevinkt.');
   };
 
   const saveNote = () => {
@@ -88,7 +89,7 @@ export default function LesDetails({ occKey }: { occKey: string }) {
         parent={{ label: 'Agenda', href: '#/agenda' }}
         actions={
           <button className="btn outline" onClick={finish} disabled={!openTasks.length}>
-            Huiswerk afronden
+            Alles afvinken
           </button>
         }
       />
@@ -96,7 +97,7 @@ export default function LesDetails({ occKey }: { occKey: string }) {
         <div className="les-main">
           <section className="les-box">
             <header>
-              <span>{tasks.some((x) => x.kind === 'toets') ? 'Toets' : 'Huiswerk'}</span>
+              <span>Huiswerk, toetsen en info</span>
               <button onClick={() => setWide(!wide)} aria-label={wide ? 'Kleiner' : 'Groter'} title={wide ? 'Kleiner' : 'Groter'}>
                 {wide ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
               </button>
@@ -116,28 +117,8 @@ export default function LesDetails({ occKey }: { occKey: string }) {
                     {shortTime(o.start)} - {shortTime(o.end)}
                   </div>
                 </div>
-                {tasks.length ? (
-                  tasks.map((x) => (
-                    <label key={x.id} className={`les-task ${x.done ? 'done' : ''}`}>
-                      <input
-                        type="checkbox"
-                        checked={x.done}
-                        onChange={() =>
-                          update((dd) => {
-                            const y = dd.school.find((z) => z.id === x.id);
-                            if (y) y.done = !y.done;
-                          })
-                        }
-                      />
-                      <span>{x.title}</span>
-                    </label>
-                  ))
-                ) : (
-                  <div className="les-text muted-i">Geen huiswerk voor deze les.</div>
-                )}
-                <div className="les-attach">
-                  <Paperclip size={18} />
-                  <i>Er zijn geen bijlagen op dit moment.</i>
+                <div style={{ padding: '8px 16px 16px' }}>
+                  <LessonItems occ={o} />
                 </div>
               </>
             )}

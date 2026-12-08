@@ -185,3 +185,93 @@ td.hot {
 html.embed, html.embed body { background: #fff; }
 html.embed .crumbs { display: none; }
 html.embed .content { max-width: none; min-height: 100vh; padding: 26px 32px 48px; }
+
+.item-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  background: #0a6cbf;
+}
+.item-pill.k-toets,
+.item-pill.k-so,
+.item-pill.k-mondeling {
+  background: #f97839;
+}
+.item-pill.k-informatie {
+  background: #eceff3;
+  color: #3a414b;
+}
+.ev .flags .item-pill {
+  height: 16px;
+  font-size: 10px;
+  padding: 0 6px;
+}
+.deadline-chip.k-huiswerk {
+  background: rgba(10, 108, 191, 0.12);
+  color: #0a5aa0;
+}
+.deadline-chip.k-informatie {
+  background: #eceff3;
+  color: #3a414b;
+}
+.les-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.les-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.les-item-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+.les-item-list li .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+.les-item-title {
+  overflow-wrap: anywhere;
+}
+.les-item-list li.done .les-item-title {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.les-item-add {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.les-item-add .select {
+  flex: 0 0 130px;
+}
+.les-item-add .input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.les-items.compact .les-item-add .select {
+  flex-basis: 110px;
+}
+.les-items-empty {
+  margin: 0;
+}

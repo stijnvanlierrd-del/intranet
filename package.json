@@ -4,8 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
-    "build:ext": "tsc --noEmit && tsc --noEmit -p ext && node scripts/build-ext.mjs"
+    "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.0.0",

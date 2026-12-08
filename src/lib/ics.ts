@@ -114,11 +114,14 @@ export function roosterFromIcs(text: string): Appointment[] {
     });
 }
 
-export function mergeRooster(old: Appointment[], fresh: Appointment[]): Appointment[] {
+export function mergeRooster(old: Appointment[], fresh: Appointment[], keep: (a: Appointment) => boolean = () => false): Appointment[] {
   const prev = new Map(old.filter((a) => a.calendarId === 'rooster').map((a) => [a.id, a]));
-  return fresh.map((a) => {
+  const freshIds = new Set(fresh.map((a) => a.id));
+  const merged = fresh.map((a) => {
     const o = prev.get(a.id);
     if (!o) return a;
     return { ...a, cancelledDates: [...new Set([...a.cancelledDates, ...o.cancelledDates])], personIds: o.personIds, note: o.note ?? a.note };
   });
+  const kept = [...prev.values()].filter((a) => !freshIds.has(a.id) && (a.cancelledDates.length > 0 || keep(a)));
+  return [...kept, ...merged];
 }

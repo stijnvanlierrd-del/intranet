@@ -5,7 +5,8 @@ import { fmtLong, relDay, today, uid } from '../lib/dates';
 import { SUBJECTS } from '../lib/seed';
 import { toast, update, useData } from '../lib/store';
 import { Appointment, PersonRole, PresenceStatus, Repeat, REPEAT_LABEL, Verantwoording } from '../lib/types';
-import { Field, go, Modal, TimeInput, WriteArea } from './ui';
+import { Field, Modal, TimeInput, WriteArea } from './ui';
+import LessonItems from './LessonItems';
 
 const STATUSES: PresenceStatus[] = ['aanwezig', 'te laat', 'absent', 'uitgestuurd'];
 const REASONS = ['', 'Ziek', 'Vrijstelling', 'Dokter of tandarts', 'Familie', 'Te laat opgestaan', 'Vervoer', 'Overig'];
@@ -142,21 +143,8 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
   const isNew = !occ;
   const [tab, setTab] = useState<'details' | 'verantwoord' | 'huiswerk'>(occ?.appt.isLesson && occ.date <= today() && !d.verantwoordingen[occ.key] ? 'verantwoord' : 'details');
   const [a, setA] = useState<Appointment>(() => (occ ? { ...occ.appt } : blankAppt(newAt?.date ?? '', newAt?.start, newAt?.end)));
-  const [hw, setHw] = useState({ kind: 'huiswerk' as 'huiswerk' | 'toets', title: '' });
   const set = (p: Partial<Appointment>) => setA((x) => ({ ...x, ...p }));
   const cancelled = occ ? a.cancelledDates.includes(occ.date) : false;
-  const subject = a.subject ?? a.title;
-  const related = occ ? d.school.filter((s) => s.date === occ.date && s.subject === subject) : [];
-
-  if (occ?.appt.plannerSessionId) {
-    return (
-      <Modal title={occ.appt.title} onClose={onClose} foot={<button className="btn primary" onClick={() => go('planner')}>Openen in Planner</button>}>
-        <p>
-          Leersessie op {fmtLong(occ.date)} van {occ.start} tot {occ.end}. Deze staat in de agenda “Schoolplanner” en beheer je in de Planner.
-        </p>
-      </Modal>
-    );
-  }
 
   const save = () => {
     if (!a.title.trim()) return toast('Geef de afspraak een titel.', 'fout');
@@ -189,15 +177,6 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
     });
     toast('Afspraak verwijderd', 'info');
     onClose();
-  };
-
-  const addHw = () => {
-    if (!occ || !hw.title.trim()) return;
-    update((dd) => {
-      dd.school.push({ id: uid(), kind: hw.kind, subject, title: hw.title.trim(), date: occ.date, done: false });
-    });
-    setHw({ ...hw, title: '' });
-    toast(hw.kind === 'toets' ? 'Toets toegevoegd' : 'Huiswerk toegevoegd');
   };
 
   const nr = lesLabel(d.settings, a.start, a.end);
@@ -239,7 +218,7 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
         <div className="seg" style={{ alignSelf: 'flex-start' }}>
           <button className={tab === 'details' ? 'on' : ''} onClick={() => setTab('details')}>Details</button>
           {occ.appt.isLesson && <button className={tab === 'verantwoord' ? 'on' : ''} onClick={() => setTab('verantwoord')}>Verantwoorden</button>}
-          <button className={tab === 'huiswerk' ? 'on' : ''} onClick={() => setTab('huiswerk')}>Huiswerk en toetsen</button>
+          <button className={tab === 'huiswerk' ? 'on' : ''} onClick={() => setTab('huiswerk')}>Huiswerk, toetsen en info</button>
         </div>
       )}
       {tab === 'details' && (
@@ -250,7 +229,7 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
             </Field>
             <Field label="Agenda">
               <select className="select" value={a.calendarId} onChange={(e) => set({ calendarId: e.target.value })}>
-                {d.calendars.filter((c) => c.kind !== 'planner' && c.kind !== 'abonnement').map((c) => (
+                {d.calendars.filter((c) => c.kind !== 'abonnement').map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
@@ -306,37 +285,7 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
         </>
       )}
       {tab === 'verantwoord' && occ && <VerantwoordForm occ={occ} onSaved={onClose} />}
-      {tab === 'huiswerk' && occ && (
-        <>
-          <ul className="list">
-            {related.map((s) => (
-              <li key={s.id}>
-                <input
-                  type="checkbox"
-                  checked={s.done}
-                  onChange={() => update((dd) => {
-                    const x = dd.school.find((y) => y.id === s.id);
-                    if (x) x.done = !x.done;
-                  })}
-                />
-                <span className={`pill ${s.kind === 'toets' ? 'orange' : ''}`}>
-                  <BookOpen size={12} /> {s.kind === 'toets' ? 'Toets' : 'Huiswerk'}
-                </span>
-                <span style={{ textDecoration: s.done ? 'line-through' : undefined }}>{s.title}</span>
-              </li>
-            ))}
-            {!related.length && <li className="muted">Nog geen huiswerk of toets voor deze les ({relDay(occ.date)}).</li>}
-          </ul>
-          <div className="row" style={{ flexWrap: 'nowrap' }}>
-            <select className="select" style={{ width: 130 }} value={hw.kind} onChange={(e) => setHw({ ...hw, kind: e.target.value as 'huiswerk' | 'toets' })}>
-              <option value="huiswerk">Huiswerk</option>
-              <option value="toets">Toets</option>
-            </select>
-            <input className="input" placeholder="Wat moet er af?" value={hw.title} onChange={(e) => setHw({ ...hw, title: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addHw()} />
-            <button className="btn primary" onClick={addHw}>Toevoegen</button>
-          </div>
-        </>
-      )}
+      {tab === 'huiswerk' && occ && <LessonItems occ={occ} />}
     </Modal>
   );
 }

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, Undo2, User, UserX, Users, X } from 'lucide-react';
 import EventModal, { VerantwoordForm } from '../components/EventModal';
 import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
-import { deadlinesOn, Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
+import { itemsFor, itemsOn, Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
+import LessonItems, { KindPill, sortItems } from '../components/LessonItems';
+import { ITEM_LABEL } from '../lib/types';
 import { syncRooster, VervallenModal } from '../components/Rooster';
 import { addDays, capital, DAYS_SHORT, fmtLong, fromMin, isoWeek, MONTHS, nowTime, parseIso, shortTime, startOfWeek, toMin, today, uid, weekday } from '../lib/dates';
 import { fetchIcs, parseIcs } from '../lib/ics';
@@ -102,7 +104,7 @@ function Calendars({ onClose }: { onClose: () => void }) {
               <span style={{ width: 12, height: 12, borderRadius: 4, background: c.color, display: 'inline-block' }} />
               {c.name}
             </label>
-            <span className="pill gray">{c.kind === 'abonnement' ? 'abonnement' : c.kind === 'planner' ? 'planner' : c.kind}</span>
+            <span className="pill gray">{c.kind}</span>
             <input
               type="color"
               value={c.color}
@@ -449,23 +451,23 @@ function AgendaMain() {
               </div>
               <div className={`cal-allday ${allDayOpen ? 'open' : ''}`} style={{ gridTemplateColumns: cols }}>
                 <div style={{ borderLeft: 0 }} className="allday-toggle">
-                  <button onClick={() => setAllDayOpen(!allDayOpen)} aria-label={allDayOpen ? 'Deadlines inklappen' : 'Deadlines uitklappen'}>
+                  <button onClick={() => setAllDayOpen(!allDayOpen)} aria-label={allDayOpen ? 'Taken inklappen' : 'Taken uitklappen'}>
                     {allDayOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
                 </div>
                 {days.map((day) => {
-                  const dl = deadlinesOn(d, day);
+                  const dl = sortItems(itemsOn(d, day));
                   return (
                     <div key={day}>
                       {allDayOpen || dl.length <= 1 ? (
                         dl.map((x) => (
-                          <span key={x.id} className={`deadline-chip ${x.done ? 'done' : ''}`} title={x.label}>
-                            {x.label}
+                          <span key={x.id} className={`deadline-chip k-${x.kind} ${x.done ? 'done' : ''}`} title={`${ITEM_LABEL[x.kind]} ${x.subject}: ${x.title}`}>
+                            {x.subject}: {x.title}
                           </span>
                         ))
                       ) : (
                         <button className="deadline-chip more" onClick={() => setAllDayOpen(true)}>
-                          +{dl.length} deadlines <ChevronDown size={12} />
+                          +{dl.length} taken <ChevronDown size={12} />
                         </button>
                       )}
                     </div>
@@ -508,7 +510,8 @@ function AgendaMain() {
                           const l = lay.get(o.key) ?? { col: 0, cols: 1 };
                           const color = o.appt.isLesson ? 'var(--lesson-line)' : o.cal?.color ?? 'var(--blue)';
                           const v = d.verantwoordingen[o.key];
-                          const hw = d.school.filter((s) => s.date === o.date && s.subject === (o.appt.subject ?? o.appt.title));
+                          const hw = sortItems(itemsFor(d, o.key));
+                          const kinds = [...new Set(hw.map((x) => x.kind))];
                           const h = Math.max(22, (toMin(o.end) - toMin(o.start)) * PX - 5);
                           return (
                             <button
@@ -547,11 +550,11 @@ function AgendaMain() {
                                     <Check size={11} />
                                   </span>
                                 )}
-                                {hw.length > 0 && (
-                                  <span className={`flag ${hw.some((x) => x.kind === 'toets') ? 'toets' : 'hw'}`} title={hw.map((x) => x.title).join(', ')}>
-                                    {hw.some((x) => x.kind === 'toets') ? <FileCheck size={12} strokeWidth={2.4} /> : <NotebookText size={12} strokeWidth={2.4} />}
+                                {kinds.map((k) => (
+                                  <span key={k} title={hw.filter((x) => x.kind === k).map((x) => x.title).join(', ')}>
+                                    <KindPill kind={k} />
                                   </span>
-                                )}
+                                ))}
                               </span>
                             </button>
                           );
@@ -592,7 +595,6 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
   const arrowTop = Math.max(16, Math.min(rect.top + rect.height / 2 - top, 400));
   const v = d.verantwoordingen[o.key];
   const persons = o.appt.personIds.map((id) => d.persons.find((p) => p.id === id)).filter((p) => p !== undefined);
-  const tasks = d.school.filter((s) => s.date === o.date && s.subject === (o.appt.subject ?? o.appt.title));
   const day = parseIso(o.date);
   const dayText = `${fmtLong(o.date).split(' ')[0]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
   return (
@@ -639,7 +641,7 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
             </button>
           </div>
         )}
-        {!o.appt.plannerSessionId && (
+        {(
           <div className="pop-row">
             {o.cancelled ? <Undo2 size={18} /> : <Ban size={18} />}
             <button
@@ -654,24 +656,9 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
             </button>
           </div>
         )}
-        {(tasks.length > 0 || o.appt.note) && <div className="pop-sep" />}
-        {tasks.length > 0 && (
-          <>
-            <div className="pop-label">Taak</div>
-            {tasks.map((x) => (
-              <div key={x.id} className="pop-task-row">
-                <NotebookText size={22} />
-                <button className="pop-task" onClick={() => go('school')}>
-                  <span>
-                    <span className={`hw-pill ${x.kind === 'toets' ? 'toets' : ''}`}>{x.kind === 'toets' ? <FileCheck size={12} /> : <NotebookText size={12} />} {x.kind === 'toets' ? 'Toets' : 'Huiswerk'}</span>
-                    <span className="pop-task-t">{x.title}</span>
-                  </span>
-                  <ChevronRight size={20} />
-                </button>
-              </div>
-            ))}
-          </>
-        )}
+        <div className="pop-sep" />
+        <div className="pop-label">Huiswerk, toetsen en info voor dit uur</div>
+        <LessonItems occ={o} compact />
         {o.appt.note && <p className="pop-note">{o.appt.note}</p>}
       </div>
     </>
@@ -694,12 +681,12 @@ function MonthView({ cursor, onPick }: { cursor: string; onPick: (d: string) => 
         {cells.map((c) => {
           const evs = occs.filter((o) => o.date === c && !o.appt.isLesson);
           const lessons = occs.filter((o) => o.date === c && o.appt.isLesson && !o.cancelled).length;
-          const dl = deadlinesOn(d, c).filter((x) => !x.done);
+          const dl = sortItems(itemsOn(d, c)).filter((x) => !x.done);
           return (
             <div key={c} className={`month-cell ${c.slice(0, 7) !== cursor.slice(0, 7) ? 'other' : ''} ${c === t ? 'today' : ''}`} onClick={() => onPick(c)}>
               <span className="dn">{parseIso(c).getDate()}</span>
               {dl.slice(0, 2).map((x) => (
-                <span key={x.id} className="deadline-chip">{x.label}</span>
+                <span key={x.id} className={`deadline-chip k-${x.kind}`}>{x.subject}: {x.title}</span>
               ))}
               {lessons > 0 && <span className="mev">{lessons} lessen</span>}
               {evs.slice(0, 3).map((o) => (
