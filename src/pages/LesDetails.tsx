@@ -135,7 +135,7 @@ export default function LesDetails({ occKey }: { occKey: string }) {
                 <span>Verantwoorden</span>
               </header>
               <div style={{ padding: 16 }}>
-                <VerantwoordForm occ={o} compact />
+                <VerantwoordForm key={o.key} occ={o} compact />
               </div>
             </section>
           )}

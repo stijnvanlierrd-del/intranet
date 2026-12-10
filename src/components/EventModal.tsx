@@ -4,11 +4,11 @@ import { lesLabel, Occ } from '../lib/agenda';
 import { fmtLong, relDay, today, uid } from '../lib/dates';
 import { SUBJECTS } from '../lib/seed';
 import { toast, update, useData } from '../lib/store';
-import { Appointment, PersonRole, PresenceStatus, Repeat, REPEAT_LABEL, Verantwoording } from '../lib/types';
+import { Appointment, PersonRole, Repeat, REPEAT_LABEL, Verantwoording } from '../lib/types';
 import { Field, Modal, TimeInput, WriteArea } from './ui';
 import LessonItems from './LessonItems';
+import { alleLeden, BevestigVerantwoorden, PresentieOverzicht } from './Presentie';
 
-const STATUSES: PresenceStatus[] = ['aanwezig', 'te laat', 'absent', 'uitgestuurd'];
 const REASONS = ['', 'Ziek', 'Vrijstelling', 'Dokter of tandarts', 'Familie', 'Te laat opgestaan', 'Vervoer', 'Overig'];
 
 export function emptyVerantwoording(o: Occ): Verantwoording {
@@ -72,22 +72,23 @@ export function VerantwoordForm({ occ, onSaved, compact }: { occ: Occ; onSaved?:
   const d = useData();
   const [v, setV] = useState<Verantwoording>(() => d.verantwoordingen[occ.key] ?? emptyVerantwoording(occ));
   const set = (patch: Partial<Verantwoording>) => setV((x) => ({ ...x, ...patch }));
+  const [vraag, setVraag] = useState(false);
   const save = () => {
     update((dd) => {
-      dd.verantwoordingen[occ.key] = { ...v, ziek: v.reden === 'Ziek', vrijstelling: v.reden === 'Vrijstelling' };
+      dd.verantwoordingen[occ.key] = { ...v, leden: alleLeden(dd, v.leden), ziek: v.reden === 'Ziek', vrijstelling: v.reden === 'Vrijstelling' };
     });
     toast(`${occ.appt.title} verantwoord`);
     onSaved?.();
   };
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <div className="seg" style={{ alignSelf: 'flex-start', flexWrap: 'wrap' }}>
-        {STATUSES.map((s) => (
-          <button key={s} type="button" className={v.status === s ? 'on' : ''} onClick={() => set({ status: s, geoorloofd: s === 'aanwezig' ? true : v.geoorloofd })}>
-            {s.charAt(0).toUpperCase() + s.slice(1)}
-          </button>
-        ))}
-      </div>
+      <PresentieOverzicht
+        eigen={v.status}
+        leden={v.leden ?? {}}
+        onEigen={(s) => set({ status: s, geoorloofd: s === 'aanwezig' ? true : v.geoorloofd })}
+        onLeden={(leden) => set({ leden })}
+      />
+      <b>Over jezelf</b>
       <div className="row">
         <label className="check">
           <input type="checkbox" checked={v.huiswerkVergeten} onChange={(e) => set({ huiswerkVergeten: e.target.checked })} /> Huiswerk vergeten
@@ -126,10 +127,11 @@ export function VerantwoordForm({ occ, onSaved, compact }: { occ: Occ; onSaved?:
         <WriteArea value={v.notitie} onChange={(t) => set({ notitie: t })} rows={2} placeholder="Wat gebeurde er?" />
       </Field>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
-        <button type="button" className="btn primary" onClick={save}>
-          <Check size={16} /> Opslaan
+        <button type="button" className="btn primary" onClick={() => setVraag(true)}>
+          <Check size={16} /> Verantwoorden
         </button>
       </div>
+      {vraag && <BevestigVerantwoorden wat={`${occ.appt.title} (${fmtLong(occ.date)}, ${occ.start}–${occ.end})`} onConfirm={save} onClose={() => setVraag(false)} />}
     </div>
   );
 }

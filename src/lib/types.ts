@@ -57,6 +57,7 @@ export interface Verantwoording {
   reden: string;
   notitie: string;
   personIds: ID[];
+  leden?: Record<ID, PresenceStatus>;
 }
 
 export type PersonRole = 'docent' | 'mentor' | 'klasgenoot' | 'ouder' | 'anders';
@@ -66,6 +67,7 @@ export interface Person {
   name: string;
   role: PersonRole;
   subject?: string;
+  photo?: string;
 }
 
 export type ItemKind = 'huiswerk' | 'toets' | 'so' | 'mondeling' | 'informatie';
@@ -107,6 +109,8 @@ export interface Settings {
   lessons: LessonSlot[];
   breaks: BreakSlot[];
   agendaView: 'dag' | 'schoolweek' | 'week' | 'maand';
+  presentieView?: 'lijst' | 'fotoboek';
+  photo?: string;
 }
 
 export interface VaultData {

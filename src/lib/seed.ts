@@ -58,7 +58,7 @@ export function normalize(d: Partial<VaultData> | null | undefined, name: string
   return {
     version: 4,
     updatedAt: d.updatedAt ?? base.updatedAt,
-    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView },
+    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView, presentieView: settings.presentieView, photo: settings.photo },
     calendars,
     appointments: (d.appointments ?? []).filter((a) => calendars.some((c) => c.id === a.calendarId)),
     verantwoordingen: d.verantwoordingen ?? {},

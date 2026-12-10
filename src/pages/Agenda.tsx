@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, Undo2, User, UserX, Users, X } from 'lucide-react';
-import EventModal, { VerantwoordForm } from '../components/EventModal';
+import EventModal, { emptyVerantwoording, VerantwoordForm } from '../components/EventModal';
 import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
 import { itemsFor, itemsOn, Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
+import { alleLeden, BevestigVerantwoorden } from '../components/Presentie';
 import LessonItems, { KindPill, sortItems } from '../components/LessonItems';
 import { ITEM_LABEL } from '../lib/types';
 import { syncRooster, VervallenModal } from '../components/Rooster';
@@ -209,13 +210,13 @@ function Verantwoorden() {
   const open = openVerantwoordingen(d);
   const [idx, setIdx] = useState(0);
   const cur = open[Math.min(idx, open.length - 1)];
-  const quick = (o: Occ) =>
+  const [vraag, setVraag] = useState<Occ[] | null>(null);
+  const quick = (os: Occ[]) => {
     update((dd) => {
-      dd.verantwoordingen[o.key] = {
-        key: o.key, date: o.date, subject: o.appt.subject ?? o.appt.title, lesNr: o.lesNr, status: 'aanwezig', huiswerkVergeten: false,
-        materiaalVergeten: false, mobiel: false, ziek: false, vrijstelling: false, geoorloofd: true, reden: '', notitie: '', personIds: [],
-      };
+      for (const o of os) dd.verantwoordingen[o.key] = { ...emptyVerantwoording(o), leden: alleLeden(dd) };
     });
+    toast(os.length === 1 ? `${os[0].appt.title} verantwoord als aanwezig` : `${os.length} lessen verantwoord als aanwezig`);
+  };
   return (
     <>
       <PageHead title="Verantwoorden" crumb="Agenda" actions={<button className="btn" onClick={() => go('agenda')}><CalendarDays size={16} /> Terug naar agenda</button>} />
@@ -245,17 +246,14 @@ function Verantwoorden() {
                   >
                     <Ban size={16} /> Les vervallen
                   </button>
-                  <button className="btn" onClick={() => quick(cur)}>
+                  <button className="btn" onClick={() => setVraag([cur])}>
                     <Check size={16} /> Snel: aanwezig
                   </button>
                   {open.length > 1 && (
                     <button
                       className="btn"
                       title="Alle openstaande lessen als aanwezig verantwoorden"
-                      onClick={() => {
-                        for (const o of open) quick(o);
-                        toast(`${open.length} lessen verantwoord als aanwezig`);
-                      }}
+                      onClick={() => setVraag(open)}
                     >
                       <Check size={16} /> Alles aanwezig ({open.length})
                     </button>
@@ -283,6 +281,13 @@ function Verantwoorden() {
           {!open.length && <div className="empty">Leeg</div>}
         </Card>
       </div>
+      {vraag && (
+        <BevestigVerantwoorden
+          wat={vraag.length === 1 ? `${vraag[0].appt.title} (${fmtLong(vraag[0].date)}, ${vraag[0].start}–${vraag[0].end}) als aanwezig` : `${vraag.length} lessen als aanwezig`}
+          onConfirm={() => quick(vraag)}
+          onClose={() => setVraag(null)}
+        />
+      )}
     </>
   );
 }

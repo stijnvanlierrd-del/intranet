@@ -275,3 +275,152 @@ html.embed .content { max-width: none; min-height: 100vh; padding: 26px 32px 48p
 .les-items-empty {
   margin: 0;
 }
+
+.pres {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pres-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pres-head .seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pres-lijst,
+.pres-boek {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pres-lijst {
+  border: 1px solid #dfe4ea;
+}
+.pres-lijst li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+.pres-lijst li:nth-child(even) {
+  background: #f7f9fc;
+}
+.pres-lijst .select {
+  flex: 0 0 140px;
+  width: 140px;
+}
+.pres-naam {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pres-naam .muted {
+  font-weight: 400;
+}
+.pres-foto {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #dfecfa;
+  color: #0a5aa0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pres-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pres-boek {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+}
+.pres-boek li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #dfe4ea;
+  text-align: center;
+}
+.pres-boek .pres-fotovak {
+  position: relative;
+}
+.pres-boek .pres-foto {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0;
+  font-size: 32px;
+}
+.pres-boek .select {
+  width: 100%;
+}
+.pres-fotoknoppen {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  gap: 4px;
+}
+.pres-fotoknoppen label,
+.pres-fotoknoppen button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #3a414b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.pres-fotoknoppen input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+.pres-fotoknoppen label:focus-within {
+  outline: 2px solid #0a6cbf;
+}
+.pres-lijst li.afwijkend {
+  box-shadow: inset 3px 0 #f97839;
+}
+.pres-boek li.afwijkend {
+  border-color: #f97839;
+}
+.pres-add {
+  display: flex;
+  gap: 8px;
+}
+.pres-add .input {
+  flex: 1;
+  min-width: 0;
+}
+.pres-bevestig {
+  display: flex;
+  gap: 14px;
+}
+.pres-bevestig svg {
+  flex: none;
+  color: #f97839;
+}
+.pres-bevestig p {
+  margin: 0 0 8px;
+}
