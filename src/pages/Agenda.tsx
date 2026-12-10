@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, Undo2, User, UserX, Users, X } from 'lucide-react';
-import EventModal, { emptyVerantwoording, VerantwoordForm } from '../components/EventModal';
+import EventModal from '../components/EventModal';
 import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
 import { itemsFor, itemsOn, Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
-import { alleLeden, BevestigVerantwoorden } from '../components/Presentie';
 import LessonItems, { KindPill, sortItems } from '../components/LessonItems';
 import { ITEM_LABEL } from '../lib/types';
 import { syncRooster, VervallenModal } from '../components/Rooster';
@@ -12,6 +11,7 @@ import { fetchIcs, parseIcs } from '../lib/ics';
 import { toast, update, useData } from '../lib/store';
 import { Settings } from '../lib/types';
 import LesDetails from './LesDetails';
+import LesVerantwoorden, { TeVerantwoorden } from './LesVerantwoorden';
 
 type View = Settings['agendaView'];
 const PX = 66.5 / 60;
@@ -205,96 +205,12 @@ function Calendars({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Verantwoorden() {
-  const d = useData();
-  const open = openVerantwoordingen(d);
-  const [idx, setIdx] = useState(0);
-  const cur = open[Math.min(idx, open.length - 1)];
-  const [vraag, setVraag] = useState<Occ[] | null>(null);
-  const quick = (os: Occ[]) => {
-    update((dd) => {
-      for (const o of os) dd.verantwoordingen[o.key] = { ...emptyVerantwoording(o), leden: alleLeden(dd) };
-    });
-    toast(os.length === 1 ? `${os[0].appt.title} verantwoord als aanwezig` : `${os.length} lessen verantwoord als aanwezig`);
-  };
-  return (
-    <>
-      <PageHead title="Verantwoorden" crumb="Agenda" actions={<button className="btn" onClick={() => go('agenda')}><CalendarDays size={16} /> Terug naar agenda</button>} />
-      <div className="split right">
-        <Card title={cur ? `${cur.lesLabel ? `${cur.lesLabel.replace('-', 'e–')}e uur · ` : ''}${cur.appt.title}` : 'Alles verantwoord'} sub={cur ? `${fmtLong(cur.date)} · ${cur.start}–${cur.end}${cur.appt.location ? ` · ${cur.appt.location}` : ''}` : undefined}>
-          {cur ? (
-            <>
-              <div className="row" style={{ marginBottom: 14 }}>
-                <span className="pill orange">Nog {open.length} te verantwoorden</span>
-                <div className="progress" style={{ flex: 1, minWidth: 120 }}>
-                  <div style={{ width: `${Math.max(4, 100 - (open.length / Math.max(1, open.length + Object.keys(d.verantwoordingen).length)) * 100)}%` }} />
-                </div>
-              </div>
-              <VerantwoordForm key={cur.key} occ={cur} compact={false} />
-              <div className="row" style={{ marginTop: 10, justifyContent: 'space-between' }}>
-                <button className="btn ghost" disabled={idx === 0} onClick={() => setIdx(Math.max(0, idx - 1))}>
-                  <ChevronLeft size={16} /> Vorige
-                </button>
-                <div className="row">
-                  <button
-                    className="btn"
-                    title="De les ging niet door, dan hoef je niets te verantwoorden"
-                    onClick={() => {
-                      update((dd) => setCancelled(dd, cur.appt.id, cur.date, true));
-                      toast(`${cur.appt.title} is vervallen`, 'info');
-                    }}
-                  >
-                    <Ban size={16} /> Les vervallen
-                  </button>
-                  <button className="btn" onClick={() => setVraag([cur])}>
-                    <Check size={16} /> Snel: aanwezig
-                  </button>
-                  {open.length > 1 && (
-                    <button
-                      className="btn"
-                      title="Alle openstaande lessen als aanwezig verantwoorden"
-                      onClick={() => setVraag(open)}
-                    >
-                      <Check size={16} /> Alles aanwezig ({open.length})
-                    </button>
-                  )}
-                  <button className="btn ghost" onClick={() => setIdx((i) => (i + 1) % Math.max(1, open.length))}>
-                    Overslaan <SkipForward size={16} />
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <Empty text="Je hebt alle lessen verantwoord." action="Naar de agenda" onAction={() => go('agenda')} />
-          )}
-        </Card>
-        <Card title="Wachtrij" sub="Oudste eerst">
-          <ul className="list" style={{ maxHeight: 520, overflow: 'auto' }}>
-            {open.map((o, i) => (
-              <li key={o.key} style={{ cursor: 'pointer', fontWeight: o.key === cur?.key ? 700 : 400 }} onClick={() => setIdx(i)}>
-                <span className="pill">{o.lesLabel ?? '–'}</span>
-                <span style={{ flex: 1 }}>{o.appt.title}</span>
-                <span className="small muted">{DAYS_SHORT[weekday(o.date)]} {parseIso(o.date).getDate()}</span>
-              </li>
-            ))}
-          </ul>
-          {!open.length && <div className="empty">Leeg</div>}
-        </Card>
-      </div>
-      {vraag && (
-        <BevestigVerantwoorden
-          wat={vraag.length === 1 ? `${vraag[0].appt.title} (${fmtLong(vraag[0].date)}, ${vraag[0].start}–${vraag[0].end}) als aanwezig` : `${vraag.length} lessen als aanwezig`}
-          onConfirm={() => quick(vraag)}
-          onClose={() => setVraag(null)}
-        />
-      )}
-    </>
-  );
-}
-
 export default function Agenda() {
   const route = useRoute();
-  if (route[1] === 'verantwoorden') return <Verantwoorden />;
+  if (route[1] === 'verantwoorden') {
+    const key = route[2] && decodeURIComponent(route[2]);
+    return key ? <LesVerantwoorden key={key} occKey={key} /> : <TeVerantwoorden />;
+  }
   if (route[1] === 'les' && route[2]) return <LesDetails occKey={decodeURIComponent(route[2])} />;
   return <AgendaMain />;
 }
@@ -641,7 +557,7 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
         {!o.cancelled && o.appt.isLesson && (
           <div className="pop-row">
             <Check size={18} />
-            <button className="linkbtn" onClick={onExpand}>
+            <button className="linkbtn" onClick={() => go(`agenda/verantwoorden/${encodeURIComponent(o.key)}`)}>
               {v ? `Verantwoord (${v.status}): aanpassen` : o.date <= today() ? 'Nog niet verantwoord: nu verantwoorden' : 'Vooraf verantwoorden'}
             </button>
           </div>

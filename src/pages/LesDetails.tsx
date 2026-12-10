@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronUp, Clock, MapPin, Maximize2, Minimize2, User, Users } from 'lucide-react';
-import { VerantwoordForm } from '../components/EventModal';
 import { Empty, go, PageHead } from '../components/ui';
 import { itemsFor, Occ, occurrences } from '../lib/agenda';
 import LessonItems from '../components/LessonItems';
@@ -135,7 +134,8 @@ export default function LesDetails({ occKey }: { occKey: string }) {
                 <span>Verantwoorden</span>
               </header>
               <div style={{ padding: 16 }}>
-                <VerantwoordForm key={o.key} occ={o} compact />
+                <p style={{ marginTop: 0 }}>{d.verantwoordingen[o.key] ? `Deze les is verantwoord. Jouw status: ${d.verantwoordingen[o.key].status}.` : 'Deze les is nog niet verantwoord.'}</p>
+                <button className="btn primary" onClick={() => go(`agenda/verantwoorden/${encodeURIComponent(o.key)}`)}>Verantwoorden</button>
               </div>
             </section>
           )}

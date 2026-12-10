@@ -13,10 +13,10 @@ export function KindPill({ kind }: { kind: ItemKind }) {
   return <span className={`item-pill k-${kind}`}>{ITEM_LABEL[kind]}</span>;
 }
 
-export default function LessonItems({ occ, compact }: { occ: Occ; compact?: boolean }) {
+export default function LessonItems({ occ, compact, kinds = ITEM_KINDS }: { occ: Occ; compact?: boolean; kinds?: ItemKind[] }) {
   const d = useData();
-  const items = sortItems(itemsFor(d, occ.key));
-  const [kind, setKind] = useState<ItemKind>('huiswerk');
+  const items = sortItems(itemsFor(d, occ.key)).filter((x) => kinds.includes(x.kind));
+  const [kind, setKind] = useState<ItemKind>(kinds[0]);
   const [title, setTitle] = useState('');
   const subject = occ.appt.subject ?? occ.appt.title;
 
@@ -70,7 +70,7 @@ export default function LessonItems({ occ, compact }: { occ: Occ; compact?: bool
       )}
       <div className="les-item-add">
         <select className="select" value={kind} onChange={(e) => setKind(e.target.value as ItemKind)} aria-label="Soort">
-          {ITEM_KINDS.map((k) => (
+          {kinds.map((k) => (
             <option key={k} value={k}>
               {ITEM_LABEL[k]}
             </option>

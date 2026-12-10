@@ -73,6 +73,8 @@ export async function loadFromNeon(u: NeonUser): Promise<void> {
   user = u;
   const { data: rows, error } = await neon.from('agenda').select('data').eq('user_id', u.id).limit(1);
   if (error) throw new Error('De agenda kon niet worden geladen uit Neon.');
+  // Tijdens het laden gewijzigd: niet overschrijven, de opslag loopt nog.
+  if (data && dirty) return;
   const row = (rows as { data: VaultData }[] | null)?.[0];
   const fresh = !row;
   data = fullSubjects(normalize(row?.data, u.name));

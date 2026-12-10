@@ -57,17 +57,35 @@ export interface Verantwoording {
   reden: string;
   notitie: string;
   personIds: ID[];
+  /** Oude vorm, alleen nog gelezen. */
   leden?: Record<ID, PresenceStatus>;
+  regs?: Record<ID, Code[]>;
+  notities?: Record<ID, string>;
+}
+
+export type Code = 'P' | 'AB' | 'VR' | 'TL' | 'UI' | 'OL' | 'HV' | 'MV' | 'MK';
+
+export interface Concept {
+  regs: Record<ID, Code[]>;
+  notities: Record<ID, string>;
+  reden: string;
+  geoorloofd: boolean;
+}
+
+export interface Leerling {
+  id: ID;
+  name: string;
+  photo?: string;
+  group?: string;
+  birthday?: string;
+  kenmerk?: string;
 }
 
 export type PersonRole = 'docent' | 'mentor' | 'klasgenoot' | 'ouder' | 'anders';
 
-export interface Person {
-  id: ID;
-  name: string;
+export interface Person extends Leerling {
   role: PersonRole;
   subject?: string;
-  photo?: string;
 }
 
 export type ItemKind = 'huiswerk' | 'toets' | 'so' | 'mondeling' | 'informatie';
@@ -110,6 +128,10 @@ export interface Settings {
   breaks: BreakSlot[];
   agendaView: 'dag' | 'schoolweek' | 'week' | 'maand';
   presentieView?: 'lijst' | 'fotoboek';
+  presentieSort?: 'achternaam' | 'voornaam';
+  klas?: string;
+  geboren?: string;
+  kenmerk?: string;
   photo?: string;
 }
 
@@ -120,6 +142,7 @@ export interface VaultData {
   calendars: CalendarDef[];
   appointments: Appointment[];
   verantwoordingen: Record<string, Verantwoording>;
+  concepten: Record<string, Concept>;
   persons: Person[];
   items: LessonItem[];
   lessonNotes: Record<string, string>;

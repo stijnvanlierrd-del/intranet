@@ -1,0 +1,118 @@
+import { Occ } from './agenda';
+import { Code, Concept, Leerling, PresenceStatus, VaultData, Verantwoording } from './types';
+
+export const IK = 'ik';
+
+export const CODES: { code: Code; kort: string; lang: string }[] = [
+  { code: 'OL', kort: 'OL', lang: 'Volgt de les online' },
+  { code: 'P', kort: '✓', lang: 'Present' },
+  { code: 'AB', kort: 'AB', lang: 'Absent' },
+  { code: 'VR', kort: 'VR', lang: 'Vrijstelling' },
+  { code: 'TL', kort: 'TL', lang: 'Te laat' },
+  { code: 'UI', kort: 'UI', lang: 'Uitgestuurd' },
+  { code: 'HV', kort: 'HV', lang: 'Huiswerk vergeten' },
+  { code: 'MV', kort: 'MV', lang: 'Materiaal vergeten' },
+  { code: 'MK', kort: 'MK', lang: 'Mobiel in de klas' },
+];
+
+const AANWEZIGHEID: Code[] = ['P', 'AB', 'VR', 'TL', 'UI'];
+const VAN_STATUS: Record<PresenceStatus, Code> = { aanwezig: 'P', absent: 'AB', 'te laat': 'TL', uitgestuurd: 'UI' };
+
+export const heeftAanwezigheid = (codes: Code[] = []) => codes.some((c) => AANWEZIGHEID.includes(c));
+
+export function zetCode(codes: Code[] = [], code: Code, aan: boolean): Code[] {
+  const rest = codes.filter((c) => c !== code && !(aan && AANWEZIGHEID.includes(code) && AANWEZIGHEID.includes(c)));
+  return aan ? [...rest, code] : rest;
+}
+
+export function leerlingen(d: VaultData): Leerling[] {
+  const s = d.settings;
+  return [
+    { id: IK, name: s.name || 'Ik', photo: s.photo, group: s.klas, birthday: s.geboren, kenmerk: s.kenmerk },
+    ...d.persons.filter((p) => p.role === 'klasgenoot'),
+  ];
+}
+
+export function splitNaam(name: string): [string, string] {
+  const [first = '', ...rest] = name.trim().split(/\s+/);
+  return [first, rest.join(' ')];
+}
+
+/** Sorteert zoals op school: "Jeroen de Korte" staat bij de K. */
+export function sorteer(xs: Leerling[], op: 'achternaam' | 'voornaam'): Leerling[] {
+  const key = (x: Leerling) => {
+    const [first, last] = splitNaam(x.name);
+    if (op === 'voornaam') return `${first} ${last}`;
+    return `${last.replace(/^((van|von|de|der|den|het|ten|ter|te|la|le|el|'t|’t)\s+)+/i, '') || first} ${first}`;
+  };
+  return [...xs].sort((a, b) => key(a).localeCompare(key(b), 'nl'));
+}
+
+export function wijzigLeerling(d: VaultData, id: string, patch: Partial<Omit<Leerling, 'id'>>): void {
+  if (id !== IK) {
+    const p = d.persons.find((x) => x.id === id);
+    if (p) Object.assign(p, patch);
+    return;
+  }
+  const s = d.settings;
+  if ('name' in patch) s.name = patch.name ?? '';
+  if ('photo' in patch) s.photo = patch.photo;
+  if ('group' in patch) s.klas = patch.group;
+  if ('birthday' in patch) s.geboren = patch.birthday;
+  if ('kenmerk' in patch) s.kenmerk = patch.kenmerk;
+}
+
+export function vanVerantwoording(v: Verantwoording): Concept {
+  const ik: Code[] = [v.vrijstelling ? 'VR' : VAN_STATUS[v.status]];
+  if (v.huiswerkVergeten) ik.push('HV');
+  if (v.materiaalVergeten) ik.push('MV');
+  if (v.mobiel) ik.push('MK');
+  const leden = Object.fromEntries(Object.entries(v.leden ?? {}).map(([id, s]) => [id, [VAN_STATUS[s]]]));
+  return {
+    regs: v.regs ?? { ...leden, [IK]: ik },
+    notities: v.notities ?? (v.notitie ? { [IK]: v.notitie } : {}),
+    reden: v.reden,
+    geoorloofd: v.geoorloofd,
+  };
+}
+
+export function concept(d: VaultData, key: string): Concept {
+  if (d.concepten[key]) return d.concepten[key];
+  const v = d.verantwoordingen[key];
+  return v ? vanVerantwoording(v) : { regs: {}, notities: {}, reden: '', geoorloofd: false };
+}
+
+export function wijzigConcept(d: VaultData, key: string, fn: (c: Concept) => void): void {
+  const c = structuredClone(concept(d, key));
+  fn(c);
+  d.concepten[key] = c;
+}
+
+/** Legt de les vast. Wie nog geen aanwezigheid heeft, wordt present. */
+export function verantwoord(d: VaultData, o: Occ): void {
+  const c = concept(d, o.key);
+  const regs = { ...c.regs };
+  for (const l of leerlingen(d)) if (!heeftAanwezigheid(regs[l.id])) regs[l.id] = zetCode(regs[l.id], 'P', true);
+  const ik = regs[IK];
+  const status: PresenceStatus = ik.includes('AB') || ik.includes('VR') ? 'absent' : ik.includes('TL') ? 'te laat' : ik.includes('UI') ? 'uitgestuurd' : 'aanwezig';
+  const reden = status === 'aanwezig' ? '' : ik.includes('VR') ? 'Vrijstelling' : c.reden;
+  d.verantwoordingen[o.key] = {
+    key: o.key,
+    date: o.date,
+    subject: o.appt.subject ?? o.appt.title,
+    lesNr: o.lesNr,
+    status,
+    huiswerkVergeten: ik.includes('HV'),
+    materiaalVergeten: ik.includes('MV'),
+    mobiel: ik.includes('MK'),
+    ziek: reden === 'Ziek',
+    vrijstelling: ik.includes('VR'),
+    geoorloofd: status === 'aanwezig' || ik.includes('VR') || c.geoorloofd,
+    reden,
+    notitie: c.notities[IK] ?? '',
+    personIds: d.verantwoordingen[o.key]?.personIds ?? [],
+    regs,
+    notities: c.notities,
+  };
+  delete d.concepten[o.key];
+}

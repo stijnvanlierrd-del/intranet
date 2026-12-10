@@ -24,6 +24,15 @@ const AFKORTINGEN: Record<string, string> = {
   lo: 'Lichamelijke opvoeding', gym: 'Lichamelijke opvoeding', sport: 'Lichamelijke opvoeding',
 };
 
+const KORT: Record<string, string> = {
+  Latijn: 'LA', Grieks: 'GR', Nederlands: 'NE', Engels: 'EN', Frans: 'FA', Duits: 'DU', Wiskunde: 'WI', Natuurkunde: 'NA', Scheikunde: 'SK',
+  Biologie: 'BI', Economie: 'EC', Geschiedenis: 'GS', Aardrijkskunde: 'AK', 'Beeldende vorming': 'BV', 'Onderzoekend leren': 'OL', Mentorlesuur: 'MR', 'Lichamelijke opvoeding': 'LO',
+};
+
+export function vakcode(subject: string): string {
+  return KORT[fullSubject(subject)] ?? subject;
+}
+
 export function fullSubject(raw: string): string {
   const text = raw.trim();
   if (!text) return raw;
