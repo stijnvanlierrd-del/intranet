@@ -66,7 +66,7 @@ export function fromMin(m: number): string {
 
 export function shortTime(t: string): string {
   const [h, m] = t.split(':');
-  return `${(h ?? '0').padStart(2, '0')}:${(m ?? '00').padStart(2, '0').slice(0, 2)}`;
+  return `${Number(h) || 0}:${(m ?? '00').padStart(2, '0').slice(0, 2)}`;
 }
 
 export function fmtLong(s: string): string {

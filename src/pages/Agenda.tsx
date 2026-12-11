@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, SkipForward, Trash2, TriangleAlert, Undo2, User, UserX, Users, X } from 'lucide-react';
+import { Ban, CalendarDays, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Link2, Maximize2, Settings2, MapPin, NotebookText, Plus, Printer, RefreshCw, Trash2, TriangleAlert, Undo2, User, UserX, Users, X } from 'lucide-react';
 import EventModal from '../components/EventModal';
-import { Card, Empty, Field, go, Modal, PageHead, useRoute } from '../components/ui';
-import { itemsFor, itemsOn, Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
+import { Field, go, Modal, PageHead, useRoute } from '../components/ui';
+import { itemsFor, itemsOn, Occ, occurrences, setCancelled } from '../lib/agenda';
 import LessonItems, { KindPill, sortItems } from '../components/LessonItems';
 import { ITEM_LABEL } from '../lib/types';
 import { syncRooster, VervallenModal } from '../components/Rooster';
-import { addDays, capital, DAYS_SHORT, fmtLong, fromMin, isoWeek, MONTHS, nowTime, parseIso, shortTime, startOfWeek, toMin, today, uid, weekday } from '../lib/dates';
+import { addDays, DAYS_SHORT, fmtLong, fromMin, isoWeek, MONTHS, nowTime, parseIso, shortTime, startOfWeek, toMin, today, uid, weekday } from '../lib/dates';
 import { fetchIcs, parseIcs } from '../lib/ics';
 import { toast, update, useData } from '../lib/store';
 import { Settings } from '../lib/types';
@@ -225,10 +225,9 @@ function AgendaMain() {
   const [newAt, setNewAt] = useState<{ date: string; start?: string; end?: string } | null>(null);
   const [cals, setCals] = useState(false);
   const [vervallen, setVervallen] = useState(false);
-  const [side, setSide] = useState(() => localStorage.getItem('intranet.agendaSide') === 'open');
+  const [side, setSide] = useState(() => localStorage.getItem('intranet.agendaSide') !== 'dicht' && window.innerWidth > 1100);
   const [allDayOpen, setAllDayOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const open = openVerantwoordingen(d).length;
 
   const setView = (v: View) => {
     update((dd) => {
@@ -290,14 +289,6 @@ function AgendaMain() {
         band
         actions={
           <>
-            {open > 0 && (
-              <button className="btn" onClick={() => go('agenda/verantwoorden')}>
-                <span className="pill orange">{open}</span> verantwoorden
-              </button>
-            )}
-            <button className="btn outline" onClick={() => setVervallen(true)}>
-              <CalendarX2 size={16} /> Laten vervallen
-            </button>
             <button className="btn outline" onClick={() => window.print()}>
               <Printer size={16} /> Afdrukken
             </button>
@@ -318,7 +309,7 @@ function AgendaMain() {
         aria-label={side ? 'Maandkalender inklappen' : 'Maandkalender uitklappen'}
         aria-expanded={side}
       >
-        {side ? <ChevronLeft size={14} /> : <CalendarDays size={14} />}
+        <CalendarDays size={14} />
       </button>
       {side && (
         <aside className="agenda-side">
@@ -331,6 +322,9 @@ function AgendaMain() {
           />
           <button className="linkbtn side-link" onClick={() => setCals(true)}>
             <Settings2 size={14} /> Agenda's tonen en koppelen
+          </button>
+          <button className="linkbtn side-link" onClick={() => setVervallen(true)}>
+            <CalendarX2 size={14} /> Laten vervallen
           </button>
         </aside>
       )}
@@ -352,9 +346,6 @@ function AgendaMain() {
           <option value="week">Week</option>
           <option value="maand">Maand</option>
         </select>
-        <button className="m-gear" onClick={() => setCals(true)} title="Agenda's tonen en koppelen" aria-label="Agenda-instellingen">
-          <Settings2 size={18} />
-        </button>
       </div>
       {view === 'maand' ? (
         <MonthView cursor={cursor} onPick={(day) => { setCursor(day); setView('dag'); }} />
@@ -466,14 +457,9 @@ function AgendaMain() {
                                     <UserX size={12} />
                                   </span>
                                 )}
-                                {v && v.status === 'aanwezig' && (
-                                  <span className="flag ok" title="aanwezig">
-                                    <Check size={11} />
-                                  </span>
-                                )}
                                 {kinds.map((k) => (
                                   <span key={k} title={hw.filter((x) => x.kind === k).map((x) => x.title).join(', ')}>
-                                    <KindPill kind={k} />
+                                    {k === 'huiswerk' || k === 'informatie' ? <i className="hw-rond"><NotebookText size={12} /></i> : <KindPill kind={k} />}
                                   </span>
                                 ))}
                               </span>
@@ -641,7 +627,7 @@ function MiniMonth({ selected, onPick }: { selected: string[]; onPick: (d: strin
       <div className="mm-head">
         <button onClick={() => move(-1)} aria-label="Vorige maand"><ChevronLeft size={18} /></button>
         <button className="mm-title" onClick={() => { setMonth(t.slice(0, 7)); onPick(t); }} title="Naar vandaag">
-          {capital(MONTHS[dt.getMonth()])} {dt.getFullYear()}
+          {MONTHS[dt.getMonth()]} {dt.getFullYear()}
         </button>
         <button onClick={() => move(1)} aria-label="Volgende maand"><ChevronRight size={18} /></button>
       </div>

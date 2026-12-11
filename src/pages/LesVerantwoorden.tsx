@@ -1,17 +1,16 @@
 import { ReactNode, useState } from 'react';
-import { ArrowDownAZ, Ban, Camera, Check, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, ChevronUp, CircleAlert, CircleCheck, CircleHelp, Printer, RefreshCw, Trash2, UserRound, Video, X } from 'lucide-react';
+import { ArrowUpAZ, Ban, Camera, Check, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, ChevronUp, CircleAlert, CircleCheck, CircleHelp, Printer, RefreshCw, Trash2, UserRound, Video, X } from 'lucide-react';
 import LessonItems from '../components/LessonItems';
 import { BevestigVerantwoorden, Foto, pasfoto } from '../components/Presentie';
-import { Card, Empty, Field, go, Modal, PageHead } from '../components/ui';
+import { Card, Empty, Field, go, Modal, PageHead, useTitel } from '../components/ui';
 import { Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
 import { addDays, capital, DAYS_SHORT, fmtLong, MONTHS_SHORT, parseIso, today, uid, weekday } from '../lib/dates';
-import { CODES, concept, heeftAanwezigheid, IK, leerlingen, sorteer, splitNaam, vanVerantwoording, verantwoord, wijzigConcept, wijzigLeerling, zetCode } from '../lib/registraties';
+import { CODES, concept, heeftAanwezigheid, IK, leerlingen, REDENEN, redenVan, sorteer, splitNaam, vanVerantwoording, verantwoord, verwijderLeerling, wijzigConcept, wijzigLeerling, zetCode, zetReden } from '../lib/registraties';
 import { getUser, hasUnsaved, loadFromNeon, persistNow, toast, update, useData } from '../lib/store';
 import { Code, Leerling } from '../lib/types';
 import { vakcode } from '../lib/vakken';
 import '../verantwoorden.css';
 
-const REDENEN = ['Ziek', 'Dokter of tandarts', 'Familie', 'Te laat opgestaan', 'Vervoer', 'Overig'];
 const TABS = [
   ['fotoboek', 'Fotoboek'],
   ['lijst', 'Leerlinglijst'],
@@ -114,7 +113,7 @@ function Blok({ title, children, vast }: { title: string; children: ReactNode; v
   );
 }
 
-function FotoKiezer({ l }: { l: Leerling }) {
+export function FotoKiezer({ l }: { l: Leerling }) {
   return (
     <div className="vw-fotokiezer">
       <label className="btn sm">
@@ -146,7 +145,7 @@ function FotoKiezer({ l }: { l: Leerling }) {
   );
 }
 
-function Leerlingen({ rows }: { rows: Leerling[] }) {
+export function LeerlingenBeheer({ rows }: { rows: Leerling[] }) {
   const [namen, setNamen] = useState('');
   const [klas, setKlas] = useState('');
   const add = () => {
@@ -179,13 +178,14 @@ function Leerlingen({ rows }: { rows: Leerling[] }) {
                 <td><input aria-label={`Groep van ${l.name}`} value={l.group ?? ''} onChange={(e) => update((dd) => wijzigLeerling(dd, l.id, { group: e.target.value || undefined }))} /></td>
                 <td><input type="date" aria-label={`Geboortedatum van ${l.name}`} value={l.birthday ?? ''} onChange={(e) => update((dd) => wijzigLeerling(dd, l.id, { birthday: e.target.value || undefined }))} /></td>
                 <td><FotoKiezer l={l} /></td>
-                <td>
-                  {l.id === IK ? <span className="muted">Jij</span> : (
+                <td className="vw-rijacties">
+                  <button className="btn sm ghost" onClick={() => go(`leerlingen/${l.id}`)}>Openen</button>
+                  {l.id !== IK && (
                     <button
                       className="btn sm icon ghost danger"
                       aria-label={`${l.name} verwijderen`}
                       onClick={() => {
-                        if (window.confirm(`${l.name} verwijderen uit je leerlinglijst?`)) update((dd) => { dd.persons = dd.persons.filter((p) => p.id !== l.id); });
+                        if (window.confirm(`${l.name} verwijderen uit je leerlinglijst?`)) update((dd) => verwijderLeerling(dd, l.id));
                       }}
                     >
                       <Trash2 size={14} />
@@ -252,6 +252,7 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
   const [melden, setMelden] = useState(false);
   const [vraag, setVraag] = useState(false);
   const [uitleg, setUitleg] = useState(false);
+  useTitel('Les verantwoorden');
 
   if (!o) {
     return (
@@ -457,7 +458,7 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
               {tab === 'hulp' && <Hulpmiddelen rows={rows.filter((l) => !codes(l.id).some((x) => x === 'AB' || x === 'VR'))} />}
             </>
           )}
-          {sub === 'leerlingen' && <Leerlingen rows={rows} />}
+          {sub === 'leerlingen' && <LeerlingenBeheer rows={rows} />}
           {sub === 'registraties' && <Registraties rows={rows} />}
         </div>
 
@@ -484,12 +485,12 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
                 <Blok title="Leerlingen sorteren">
                   {(['achternaam', 'voornaam'] as const).map((s) => (
                     <button key={s} className={`vw-optie ${sort === s ? 'on' : ''}`} aria-pressed={sort === s} onClick={() => update((dd) => { dd.settings.presentieSort = s; })}>
-                      <ArrowDownAZ size={15} /> Sorteren op {s}
+                      <ArrowUpAZ size={15} /> Sorteren op {s}
                     </button>
                   ))}
                 </Blok>
                 <Blok title="Details" vast>
-                  {([['registraties', 'Registraties'], ['lesnotities', 'Lesnotities'], ['kenmerken', 'Kenmerken']] as [Detail, string][]).map(([k, l]) => (
+                  {([['registraties', 'Registraties'], ['lesnotities', 'Lesnotities (LVS)'], ['kenmerken', 'Kenmerken']] as [Detail, string][]).map(([k, l]) => (
                     <button key={k} className={`vw-optie ${detail === k ? 'on' : ''}`} aria-pressed={detail === k} onClick={() => setDetail(k)}>{l}</button>
                   ))}
                 </Blok>
@@ -502,15 +503,15 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
                 <div className="vw-blok-in stack" style={{ gap: 12 }}>
                   <div className="vw-persoon"><Foto name={persoon.name} photo={persoon.photo} /><FotoKiezer l={persoon} /></div>
                   <div className="vw-persooncodes">{codes(persoon.id).length ? CODES.filter((x) => codes(persoon.id).includes(x.code)).map((x) => x.lang).join(', ') : 'Nog geen registratie'}</div>
-                  {persoon.id === IK && codes(IK).some((x) => ['AB', 'TL', 'UI'].includes(x)) && (
+                  {codes(persoon.id).some((x) => ['AB', 'TL', 'UI'].includes(x)) && (
                     <>
                       <Field label="Reden">
-                        <select className="select" value={c.reden} onChange={(e) => update((dd) => wijzigConcept(dd, o.key, (x) => { x.reden = e.target.value; x.geoorloofd = ['Ziek', 'Dokter of tandarts', 'Familie'].includes(e.target.value); }))}>
+                        <select className="select" value={redenVan(c, persoon.id).reden} onChange={(e) => update((dd) => wijzigConcept(dd, o.key, (x) => zetReden(x, persoon.id, e.target.value)))}>
                           <option value="">Kies een reden</option>
                           {REDENEN.map((r) => <option key={r}>{r}</option>)}
                         </select>
                       </Field>
-                      <label className="check"><input type="checkbox" checked={c.geoorloofd} onChange={(e) => update((dd) => wijzigConcept(dd, o.key, (x) => { x.geoorloofd = e.target.checked; }))} /> Geoorloofd</label>
+                      <label className="check"><input type="checkbox" checked={redenVan(c, persoon.id).geoorloofd} onChange={(e) => update((dd) => wijzigConcept(dd, o.key, (x) => zetReden(x, persoon.id, redenVan(x, persoon.id).reden, e.target.checked)))} /> Geoorloofd</label>
                     </>
                   )}
                   <Field label="Lesnotitie"><textarea className="textarea" rows={3} value={c.notities[persoon.id] ?? ''} onChange={(e) => notitie(persoon.id, e.target.value)} /></Field>

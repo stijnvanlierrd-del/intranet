@@ -59,13 +59,21 @@ export interface Verantwoording {
   personIds: ID[];
   /** Oude vorm, alleen nog gelezen. */
   leden?: Record<ID, PresenceStatus>;
+  redenen?: Record<ID, Reden>;
   regs?: Record<ID, Code[]>;
   notities?: Record<ID, string>;
 }
 
 export type Code = 'P' | 'AB' | 'VR' | 'TL' | 'UI' | 'OL' | 'HV' | 'MV' | 'MK';
 
+export interface Reden {
+  reden: string;
+  geoorloofd: boolean;
+}
+
 export interface Concept {
+  /** Reden per klasgenoot; die van jezelf staat in reden en geoorloofd. */
+  redenen?: Record<ID, Reden>;
   regs: Record<ID, Code[]>;
   notities: Record<ID, string>;
   reden: string;
@@ -79,6 +87,51 @@ export interface Leerling {
   group?: string;
   birthday?: string;
   kenmerk?: string;
+  nr?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  ouders?: Ouder[];
+  aanvullend?: string;
+}
+
+export interface Ouder {
+  id: ID;
+  name: string;
+  relatie: string;
+  phone: string;
+  email: string;
+}
+
+export interface Maatregel {
+  id: ID;
+  leerlingId: ID;
+  soort: string;
+  date: string;
+  start: string;
+  end: string;
+  omschrijving: string;
+  gemeld?: boolean;
+}
+
+export type Voortgang = 'Niet gestart' | 'Mee bezig' | 'Ingeleverd' | 'Beoordeeld';
+
+export interface Opdracht {
+  id: ID;
+  subject: string;
+  name: string;
+  date: string;
+  time: string;
+  tekst: string;
+  afgerond: boolean;
+  per: Record<ID, { voortgang: Voortgang; beoordeling?: string }>;
+}
+
+export interface Studiewijzer {
+  id: ID;
+  subject: string;
+  name: string;
+  tekst: string;
 }
 
 export type PersonRole = 'docent' | 'mentor' | 'klasgenoot' | 'ouder' | 'anders';
@@ -133,6 +186,8 @@ export interface Settings {
   geboren?: string;
   kenmerk?: string;
   photo?: string;
+  profiel?: Pick<Leerling, 'nr' | 'email' | 'phone' | 'address' | 'ouders' | 'aanvullend'>;
+  signalering?: Record<string, number>;
 }
 
 export interface VaultData {
@@ -146,4 +201,7 @@ export interface VaultData {
   persons: Person[];
   items: LessonItem[];
   lessonNotes: Record<string, string>;
+  maatregelen: Maatregel[];
+  opdrachten: Opdracht[];
+  studiewijzers: Studiewijzer[];
 }

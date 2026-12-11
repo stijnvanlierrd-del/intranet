@@ -1,5 +1,5 @@
 import { Occ } from './agenda';
-import { Code, Concept, Leerling, PresenceStatus, VaultData, Verantwoording } from './types';
+import { Code, Concept, Leerling, PresenceStatus, Reden, VaultData, Verantwoording } from './types';
 
 export const IK = 'ik';
 
@@ -28,7 +28,7 @@ export function zetCode(codes: Code[] = [], code: Code, aan: boolean): Code[] {
 export function leerlingen(d: VaultData): Leerling[] {
   const s = d.settings;
   return [
-    { id: IK, name: s.name || 'Ik', photo: s.photo, group: s.klas, birthday: s.geboren, kenmerk: s.kenmerk },
+    { ...s.profiel, id: IK, name: s.name || 'Ik', photo: s.photo, group: s.klas, birthday: s.geboren, kenmerk: s.kenmerk },
     ...d.persons.filter((p) => p.role === 'klasgenoot'),
   ];
 }
@@ -60,6 +60,40 @@ export function wijzigLeerling(d: VaultData, id: string, patch: Partial<Omit<Lee
   if ('group' in patch) s.klas = patch.group;
   if ('birthday' in patch) s.geboren = patch.birthday;
   if ('kenmerk' in patch) s.kenmerk = patch.kenmerk;
+  const { nr, email, phone, address, ouders, aanvullend } = { ...s.profiel, ...patch };
+  s.profiel = { nr, email, phone, address, ouders, aanvullend };
+}
+
+export function verwijderLeerling(d: VaultData, id: string): void {
+  d.persons = d.persons.filter((p) => p.id !== id);
+  d.maatregelen = d.maatregelen.filter((m) => m.leerlingId !== id);
+  for (const o of d.opdrachten) delete o.per[id];
+}
+
+export const REDENEN = ['Ziek', 'Dokter of tandarts', 'Familie', 'Te laat opgestaan', 'Vervoer', 'Overig'];
+const GEOORLOOFD = ['Ziek', 'Dokter of tandarts', 'Familie'];
+
+export function redenVan(c: Concept, id: string): Reden {
+  return id === IK ? { reden: c.reden, geoorloofd: c.geoorloofd } : c.redenen?.[id] ?? { reden: '', geoorloofd: false };
+}
+
+export function zetReden(c: Concept, id: string, reden: string, geoorloofd = GEOORLOOFD.includes(reden)): void {
+  if (id === IK) Object.assign(c, { reden, geoorloofd });
+  else c.redenen = { ...c.redenen, [id]: { reden, geoorloofd } };
+}
+
+export type Telcode = 'AB' | 'UI' | 'TL' | 'ZK' | 'VR' | 'HV' | 'MV' | 'MK';
+
+/** Wat er in een les voor één leerling telt, en of het geoorloofd was. */
+export function tellingen(v: Verantwoording, id: string): { code: Telcode; ge: boolean }[] {
+  const c = vanVerantwoording(v);
+  const { reden, geoorloofd } = redenVan(c, id);
+  return (c.regs[id] ?? []).flatMap((code): { code: Telcode; ge: boolean }[] => {
+    if (code === 'P' || code === 'OL') return [];
+    if (code === 'AB' && reden === 'Ziek') return [{ code: 'ZK', ge: true }];
+    if (code === 'VR') return [{ code, ge: true }];
+    return [{ code, ge: (code === 'AB' || code === 'TL' || code === 'UI') && geoorloofd }];
+  });
 }
 
 export function vanVerantwoording(v: Verantwoording): Concept {
@@ -73,6 +107,7 @@ export function vanVerantwoording(v: Verantwoording): Concept {
     notities: v.notities ?? (v.notitie ? { [IK]: v.notitie } : {}),
     reden: v.reden,
     geoorloofd: v.geoorloofd,
+    redenen: v.redenen,
   };
 }
 
@@ -113,6 +148,7 @@ export function verantwoord(d: VaultData, o: Occ): void {
     personIds: d.verantwoordingen[o.key]?.personIds ?? [],
     regs,
     notities: c.notities,
+    redenen: c.redenen,
   };
   delete d.concepten[o.key];
 }

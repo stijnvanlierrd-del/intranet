@@ -11,6 +11,7 @@ import './cijfers.css';
 import './magister.css';
 import './kleuren.css';
 import './home.css';
+import './schermen.css';
 import App from './App';
 
 createRoot(document.getElementById('root') as HTMLElement).render(

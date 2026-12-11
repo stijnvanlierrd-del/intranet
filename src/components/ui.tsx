@@ -17,10 +17,14 @@ export function go(path: string) {
   location.hash = `#/${path}`;
 }
 
-export function PageHead({ title, crumb, actions, band, parent }: { title: string; crumb?: string; actions?: ReactNode; band?: boolean; parent?: { label: string; href: string } }) {
+export function useTitel(title: string) {
   useEffect(() => {
     document.title = `${title} - Intranet`;
   }, [title]);
+}
+
+export function PageHead({ title, crumb, actions, band, parent }: { title: string; crumb?: string; actions?: ReactNode; band?: boolean; parent?: { label: string; href: string } }) {
+  useTitel(title);
   return (
     <div className={`page-head ${band ? 'band' : ''}`}>
       <div>

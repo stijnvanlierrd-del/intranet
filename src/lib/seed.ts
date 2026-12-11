@@ -47,6 +47,9 @@ export function emptyData(name: string): VaultData {
     persons: [],
     items: [],
     lessonNotes: {},
+    maatregelen: [],
+    opdrachten: [],
+    studiewijzers: [],
   };
 }
 
@@ -59,7 +62,7 @@ export function normalize(d: Partial<VaultData> | null | undefined, name: string
   return {
     version: 4,
     updatedAt: d.updatedAt ?? base.updatedAt,
-    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView, presentieView: settings.presentieView, photo: settings.photo, presentieSort: settings.presentieSort, klas: settings.klas, geboren: settings.geboren, kenmerk: settings.kenmerk },
+    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView, presentieView: settings.presentieView, photo: settings.photo, presentieSort: settings.presentieSort, klas: settings.klas, geboren: settings.geboren, kenmerk: settings.kenmerk, profiel: settings.profiel, signalering: settings.signalering },
     calendars,
     appointments: (d.appointments ?? []).filter((a) => calendars.some((c) => c.id === a.calendarId)),
     verantwoordingen: d.verantwoordingen ?? {},
@@ -67,5 +70,8 @@ export function normalize(d: Partial<VaultData> | null | undefined, name: string
     persons: d.persons ?? [],
     items: d.items ?? [],
     lessonNotes: d.lessonNotes ?? {},
+    maatregelen: d.maatregelen ?? [],
+    opdrachten: d.opdrachten ?? [],
+    studiewijzers: d.studiewijzers ?? [],
   };
 }
