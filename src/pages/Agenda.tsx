@@ -592,8 +592,8 @@ function MonthView({ cursor, onPick }: { cursor: string; onPick: (d: string) => 
           <div key={x} className="mh">{x}</div>
         ))}
         {cells.map((c) => {
-          const evs = occs.filter((o) => o.date === c && !o.appt.isLesson);
-          const lessons = occs.filter((o) => o.date === c && o.appt.isLesson && !o.cancelled).length;
+          const evs = occs.filter((o) => o.date === c && (!o.appt.isLesson || isMoment(o.key)));
+          const lessons = occs.filter((o) => o.date === c && o.appt.isLesson && !isMoment(o.key) && !o.cancelled).length;
           const dl = sortItems(itemsOn(d, c)).filter((x) => !x.done);
           return (
             <div key={c} className={`month-cell ${c.slice(0, 7) !== cursor.slice(0, 7) ? 'other' : ''} ${c === t ? 'today' : ''}`} onClick={() => onPick(c)}>

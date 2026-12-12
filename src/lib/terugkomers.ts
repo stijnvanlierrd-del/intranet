@@ -1,6 +1,6 @@
 import { nowTime, toMin, today } from './dates';
 import { CalendarDef, Maatregel, VaultData } from './types';
-import type { Occ } from './agenda';
+import { lesEnd, lesLabel, lesNr, type Occ } from './agenda';
 
 export const TK_KAL: CalendarDef = { id: 'terugkomers', name: 'Terugkomers', color: '#784f8f', visible: true, kind: 'eigen' };
 const PREFIX = 'tk:';
@@ -15,7 +15,7 @@ export function maatregelenVan(d: VaultData, sleutel: string): Maatregel[] {
 
 export const momentKlaar = (ms: Maatregel[]) => ms.length > 0 && ms.every((m) => m.verantwoord);
 
-/** Eén agendablok per tijdstip en soort maatregel, met alle leerlingen die dan terugkomen. */
+/** Eén agendablok per tijdstip en soort maatregel, opgemaakt als gewoon lesuur. */
 export function momenten(d: VaultData, from: string, to: string): Occ[] {
   const groepen = new Map<string, Maatregel[]>();
   for (const m of d.maatregelen) {
@@ -27,11 +27,14 @@ export function momenten(d: VaultData, from: string, to: string): Occ[] {
     const m = ms[0];
     return {
       key: PREFIX + k,
-      appt: { id: PREFIX + k, calendarId: TK_KAL.id, title: `${m.soort} (${ms.length})`, date: m.date, start: m.start, end: m.end, repeat: 'none', cancelledDates: [], personIds: [], note: 'terugkommaatregel' },
+      appt: { id: PREFIX + k, calendarId: TK_KAL.id, title: m.soort, subject: m.soort, location: `${ms.length} ${ms.length === 1 ? 'leerling' : 'leerlingen'}`, isLesson: true, date: m.date, start: m.start, end: m.end, repeat: 'none', cancelledDates: [], personIds: [], note: 'terugkommaatregel' },
       date: m.date,
       start: m.start,
       end: m.end,
       cancelled: false,
+      lesNr: lesNr(d.settings, m.start),
+      lesEnd: lesEnd(d.settings, m.start, m.end),
+      lesLabel: lesLabel(d.settings, m.start, m.end),
       cal: TK_KAL,
     };
   });
