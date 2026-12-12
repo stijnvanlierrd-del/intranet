@@ -4,7 +4,7 @@ import { BevestigVerantwoorden, Foto } from '../components/Presentie';
 import { Empty, go, PageHead } from '../components/ui';
 import { capital, fmtLong, uid } from '../lib/dates';
 import { leerlingen, sorteer } from '../lib/registraties';
-import { maatregelenVan, momentKlaar } from '../lib/terugkomers';
+import { maatregelenVan, momentKlaar, momentNaam } from '../lib/terugkomers';
 import { toast, update, useData } from '../lib/store';
 import { Leerling } from '../lib/types';
 
@@ -16,7 +16,7 @@ export default function TerugkomMoment({ sleutel }: { sleutel: string }) {
   const leden = new Map(leerlingen(d).map((l) => [l.id, l]));
   const [date, tijd, soort] = sleutel.split('@');
   const [start, end] = (tijd ?? '').split('-');
-  const titel = soort ? `${soort} ${start} - ${end}` : 'Terugkommoment';
+  const titel = ms.length ? momentNaam(ms) : soort || 'Terugkommoment';
   if (!ms.length) {
     return (
       <>
@@ -45,7 +45,7 @@ export default function TerugkomMoment({ sleutel }: { sleutel: string }) {
       />
       <p className={`tm-status ${klaar ? 'klaar' : ''}`}>
         {klaar ? <CircleCheck size={16} /> : <CircleAlert size={16} />}
-        {capital(fmtLong(date))}, {start} - {end}. {klaar ? 'Dit terugkommoment is verantwoord.' : 'Dit terugkommoment is nog niet verantwoord.'}
+        {capital(fmtLong(date))}, {start} - {end}, {soort}. {klaar ? 'Dit terugkommoment is verantwoord.' : 'Dit terugkommoment is nog niet verantwoord.'}
         <span>{gemeld} gemeld, {niet} niet gemeld, {ms.length - gemeld - niet} open</span>
       </p>
       <div className="scrollx">

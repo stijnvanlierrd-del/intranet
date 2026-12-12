@@ -9,7 +9,7 @@ import { CODES, concept, heeftAanwezigheid, IK, leerlingen, REDENEN, redenVan, s
 import { getUser, hasUnsaved, loadFromNeon, persistNow, toast, update, useData } from '../lib/store';
 import { Code, Leerling } from '../lib/types';
 import { vakcode } from '../lib/vakken';
-import { maatregelenVan, momentPad, openMomenten } from '../lib/terugkomers';
+import { maatregelenVan, momentNaam, momentPad, openMomenten } from '../lib/terugkomers';
 import '../verantwoorden.css';
 
 const TABS = [
@@ -80,7 +80,7 @@ export function TeVerantwoorden() {
                   const ms = maatregelenVan(d, k);
                   return (
                     <tr key={k}>
-                      <td><a href={`#/${momentPad(k)}`}>{ms[0].soort}</a></td>
+                      <td><a href={`#/${momentPad(k)}`}>{momentNaam(ms)}</a></td>
                       <td>{fmtLong(ms[0].date)}</td>
                       <td>{ms[0].start} - {ms[0].end}</td>
                       <td>{ms.length}</td>

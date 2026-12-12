@@ -13,6 +13,11 @@ export function maatregelenVan(d: VaultData, sleutel: string): Maatregel[] {
   return d.maatregelen.filter((m) => momentSleutel(m) === sleutel);
 }
 
+export function momentNaam(ms: Maatregel[]): string {
+  const extra = [...new Set(ms.map((m) => m.omschrijving.trim()).filter(Boolean))].join(', ');
+  return extra ? `${ms[0].soort} ${extra}` : ms[0].soort;
+}
+
 export const momentKlaar = (ms: Maatregel[]) => ms.length > 0 && ms.every((m) => m.verantwoord);
 
 /** Eén agendablok per tijdstip en soort maatregel, opgemaakt als gewoon lesuur. */
@@ -27,7 +32,7 @@ export function momenten(d: VaultData, from: string, to: string): Occ[] {
     const m = ms[0];
     return {
       key: PREFIX + k,
-      appt: { id: PREFIX + k, calendarId: TK_KAL.id, title: m.soort, subject: m.soort, location: `${ms.length} ${ms.length === 1 ? 'leerling' : 'leerlingen'}`, isLesson: true, date: m.date, start: m.start, end: m.end, repeat: 'none', cancelledDates: [], personIds: [], note: 'terugkommaatregel' },
+      appt: { id: PREFIX + k, calendarId: TK_KAL.id, title: momentNaam(ms), subject: m.soort, location: `${ms.length} ${ms.length === 1 ? 'leerling' : 'leerlingen'}`, isLesson: true, date: m.date, start: m.start, end: m.end, repeat: 'none', cancelledDates: [], personIds: [], note: 'terugkommaatregel' },
       date: m.date,
       start: m.start,
       end: m.end,
