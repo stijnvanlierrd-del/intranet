@@ -11,6 +11,8 @@ import { fetchIcs, parseIcs } from '../lib/ics';
 import { toast, update, useData } from '../lib/store';
 import { Settings } from '../lib/types';
 import LesDetails from './LesDetails';
+import TerugkomMoment from './TerugkomMoment';
+import { isMoment, maatregelenVan, momentKlaar, momentPad, momenten } from '../lib/terugkomers';
 import LesVerantwoorden, { TeVerantwoorden } from './LesVerantwoorden';
 
 type View = Settings['agendaView'];
@@ -211,6 +213,7 @@ export default function Agenda() {
     const key = route[2] && decodeURIComponent(route[2]);
     return key ? <LesVerantwoorden key={key} occKey={key} /> : <TeVerantwoorden />;
   }
+  if (route[1] === 'terugkomers' && route[2]) return <TerugkomMoment key={route[2]} sleutel={decodeURIComponent(route[2])} />;
   if (route[1] === 'les' && route[2]) return <LesDetails occKey={decodeURIComponent(route[2])} />;
   return <AgendaMain />;
 }
@@ -259,7 +262,7 @@ function AgendaMain() {
   };
 
   const t = today();
-  const occs = view === 'maand' ? [] : occurrences(d, days[0], days[days.length - 1]);
+  const occs = view === 'maand' ? [] : [...occurrences(d, days[0], days[days.length - 1]), ...momenten(d, days[0], days[days.length - 1])];
   const lessonStart = Math.min(...d.settings.lessons.map((l) => toMin(l.start)), 8 * 60);
   const minStart = Math.min(lessonStart - 30, ...occs.map((o) => toMin(o.start)));
   const maxEnd = Math.max(17 * 60, ...occs.map((o) => toMin(o.end)));
@@ -438,7 +441,7 @@ function AgendaMain() {
                                 borderLeftColor: color,
                                 background: o.appt.isLesson ? undefined : `color-mix(in srgb, ${o.cal?.color ?? '#1f97f9'} 14%, white)`,
                               }}
-                              onClick={(e) => setPop({ occ: o, rect: e.currentTarget.getBoundingClientRect() })}
+                              onClick={(e) => (isMoment(o.key) ? go(momentPad(o.key)) : setPop({ occ: o, rect: e.currentTarget.getBoundingClientRect() }))}
                               title={`${o.appt.title} ${o.start}-${o.end}`}
                             >
                               <div className="t">
@@ -452,6 +455,9 @@ function AgendaMain() {
                                 </div>
                               )}
                               <span className="flags">
+                                {isMoment(o.key) && momentKlaar(maatregelenVan(d, o.key.slice(3))) && (
+                                  <span className="flag ok" title="Verantwoord"><Check size={12} /></span>
+                                )}
                                 {v && v.status !== 'aanwezig' && (
                                   <span className="flag abs" title={v.status}>
                                     <UserX size={12} />
@@ -577,7 +583,7 @@ function MonthView({ cursor, onPick }: { cursor: string; onPick: (d: string) => 
   const first = `${cursor.slice(0, 7)}-01`;
   const start = startOfWeek(first);
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  const occs = occurrences(d, cells[0], cells[41]);
+  const occs = [...occurrences(d, cells[0], cells[41]), ...momenten(d, cells[0], cells[41])];
   const t = today();
   return (
     <div className="card" style={{ overflow: 'hidden' }}>
@@ -597,7 +603,7 @@ function MonthView({ cursor, onPick }: { cursor: string; onPick: (d: string) => 
               ))}
               {lessons > 0 && <span className="mev">{lessons} lessen</span>}
               {evs.slice(0, 3).map((o) => (
-                <span key={o.key} className="mev" style={{ borderLeftColor: o.cal?.color, textDecoration: o.cancelled ? 'line-through' : undefined }}>
+                <span key={o.key} className="mev" onClick={isMoment(o.key) ? (e) => { e.stopPropagation(); go(momentPad(o.key)); } : undefined} style={{ borderLeftColor: o.cal?.color, textDecoration: o.cancelled ? 'line-through' : undefined }}>
                   {o.start} {o.appt.title}
                 </span>
               ))}

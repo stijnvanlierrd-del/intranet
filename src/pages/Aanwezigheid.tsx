@@ -5,6 +5,7 @@ import { download, Empty, Field, go, Modal, PageHead, TimeInput, useRoute } from
 import { MONTHS_SHORT, parseIso, today, uid } from '../lib/dates';
 import { Periode, periode, schuif } from '../lib/periode';
 import { leerlingen, sorteer, Telcode, tellingen } from '../lib/registraties';
+import { momentPad, momentSleutel } from '../lib/terugkomers';
 import { toast, update, useData } from '../lib/store';
 import { Leerling, Maatregel } from '../lib/types';
 
@@ -63,7 +64,7 @@ function Terugkomers() {
                       <td><button className="mk-naam" title={`${l.name}: maatregel wijzigen`} onClick={() => setVorm(m)}><Foto name={l.name} photo={l.photo} /> <span>{l.name}</span></button></td>
                       <td>{l.group ?? ''}</td>
                       <td>{m.soort}</td>
-                      <td>{dt.getDate()} {MONTHS_SHORT[dt.getMonth()]}. {m.start} - {m.end}</td>
+                      <td><a href={`#/${momentPad(momentSleutel(m))}`} title="Openen in de agenda om te verantwoorden">{dt.getDate()} {MONTHS_SHORT[dt.getMonth()]}. {m.start} - {m.end}</a>{m.verantwoord ? <Check className="tk-ok" size={14} aria-label="Verantwoord" /> : null}</td>
                       <td>{m.omschrijving}</td>
                       <td>
                         <span className="tk-meld">

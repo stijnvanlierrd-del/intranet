@@ -4,6 +4,7 @@ import NeonGate from './components/NeonGate';
 import Zoeken from './components/Zoeken';
 import { go, useRoute } from './components/ui';
 import { openVerantwoordingen } from './lib/agenda';
+import { openMomenten } from './lib/terugkomers';
 import { syncRoosterIfStale } from './components/Rooster';
 import { NeonUser, signOut } from './lib/neon';
 import { emptyData } from './lib/seed';
@@ -74,7 +75,7 @@ function Shell() {
   const activeId = overzicht ? 'aanwezigheid' : page.id;
   const subId = overzicht ? 'verantwoorden' : route[1] ?? '';
   const leerling = route[0] === 'leerlingen' ? route[1] : undefined;
-  const open = openVerantwoordingen(d).length;
+  const open = openVerantwoordingen(d).length + openMomenten(d).length;
 
   useEffect(() => {
     if (!route[0] || !NAV.some((n) => n.id === route[0])) go('agenda');

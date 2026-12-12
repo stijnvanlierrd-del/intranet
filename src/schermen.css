@@ -284,3 +284,14 @@ a.mk-naam:hover, button.mk-naam:hover span { text-decoration: underline; }
   .page-agenda .cal-toolbar .month { font-size: 18px; margin-left: 4px; }
   .iz-zoek { margin-left: 0; }
 }
+
+/* Terugkommoment in de agenda */
+.flag.ok { background: #3cb98f; color: #fff; }
+.tk-ok { margin-left: 6px; vertical-align: -2px; color: #3cb98f; }
+.tk-tabel td a { color: inherit; }
+.tm { max-width: 900px; }
+.tm-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; color: #c0392b; font-size: 14px; }
+.tm-status.klaar { color: #1a7f4b; }
+.tm-status span { margin-left: auto; color: #555; }
+.tm-toevoegen { display: flex; gap: 8px; margin: 14px 0; max-width: 460px; }
+.mev[onclick], .month-cell .mev { cursor: pointer; }

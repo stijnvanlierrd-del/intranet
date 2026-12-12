@@ -112,6 +112,7 @@ export interface Maatregel {
   end: string;
   omschrijving: string;
   gemeld?: boolean;
+  verantwoord?: string;
 }
 
 export type Voortgang = 'Niet gestart' | 'Mee bezig' | 'Ingeleverd' | 'Beoordeeld';

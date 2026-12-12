@@ -1,0 +1,48 @@
+import { nowTime, toMin, today } from './dates';
+import { CalendarDef, Maatregel, VaultData } from './types';
+import type { Occ } from './agenda';
+
+export const TK_KAL: CalendarDef = { id: 'terugkomers', name: 'Terugkomers', color: '#784f8f', visible: true, kind: 'eigen' };
+const PREFIX = 'tk:';
+
+export const momentSleutel = (m: Pick<Maatregel, 'date' | 'start' | 'end' | 'soort'>) => `${m.date}@${m.start}-${m.end}@${m.soort}`;
+export const isMoment = (key: string) => key.startsWith(PREFIX);
+export const momentPad = (key: string) => `agenda/terugkomers/${encodeURIComponent(key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key)}`;
+
+export function maatregelenVan(d: VaultData, sleutel: string): Maatregel[] {
+  return d.maatregelen.filter((m) => momentSleutel(m) === sleutel);
+}
+
+export const momentKlaar = (ms: Maatregel[]) => ms.length > 0 && ms.every((m) => m.verantwoord);
+
+/** Eén agendablok per tijdstip en soort maatregel, met alle leerlingen die dan terugkomen. */
+export function momenten(d: VaultData, from: string, to: string): Occ[] {
+  const groepen = new Map<string, Maatregel[]>();
+  for (const m of d.maatregelen) {
+    if (m.date < from || m.date > to) continue;
+    const k = momentSleutel(m);
+    groepen.set(k, [...(groepen.get(k) ?? []), m]);
+  }
+  return [...groepen].map(([k, ms]) => {
+    const m = ms[0];
+    return {
+      key: PREFIX + k,
+      appt: { id: PREFIX + k, calendarId: TK_KAL.id, title: `${m.soort} (${ms.length})`, date: m.date, start: m.start, end: m.end, repeat: 'none', cancelledDates: [], personIds: [], note: 'terugkommaatregel' },
+      date: m.date,
+      start: m.start,
+      end: m.end,
+      cancelled: false,
+      cal: TK_KAL,
+    };
+  });
+}
+
+export function openMomenten(d: VaultData): string[] {
+  const t = today();
+  const nu = toMin(nowTime());
+  const open = new Set<string>();
+  for (const m of d.maatregelen) {
+    if (!m.verantwoord && (m.date < t || (m.date === t && toMin(m.end) <= nu))) open.add(momentSleutel(m));
+  }
+  return [...open].sort();
+}

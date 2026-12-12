@@ -9,6 +9,7 @@ import { CODES, concept, heeftAanwezigheid, IK, leerlingen, REDENEN, redenVan, s
 import { getUser, hasUnsaved, loadFromNeon, persistNow, toast, update, useData } from '../lib/store';
 import { Code, Leerling } from '../lib/types';
 import { vakcode } from '../lib/vakken';
+import { maatregelenVan, momentPad, openMomenten } from '../lib/terugkomers';
 import '../verantwoorden.css';
 
 const TABS = [
@@ -69,6 +70,29 @@ export function TeVerantwoorden() {
           <Empty text="Je hebt alle lessen verantwoord." action="Naar de agenda" onAction={() => go('agenda')} />
         )}
       </Card>
+      {openMomenten(d).length > 0 && (
+        <Card title={`Terugkommomenten te verantwoorden (${openMomenten(d).length})`} sub="Leerlingen met een terugkommaatregel die zich moesten melden.">
+          <div className="table-wrap">
+            <table className="t">
+              <thead><tr><th>Maatregel</th><th>Datum</th><th>Tijd</th><th>Leerlingen</th><th /></tr></thead>
+              <tbody>
+                {openMomenten(d).map((k) => {
+                  const ms = maatregelenVan(d, k);
+                  return (
+                    <tr key={k}>
+                      <td><a href={`#/${momentPad(k)}`}>{ms[0].soort}</a></td>
+                      <td>{fmtLong(ms[0].date)}</td>
+                      <td>{ms[0].start} - {ms[0].end}</td>
+                      <td>{ms.length}</td>
+                      <td><div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn sm primary" onClick={() => go(momentPad(k))}>Openen</button></div></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
       {klaar.length > 0 && (
         <Card title="Laatst verantwoord" className="vw-klaar">
           <ul className="list">
