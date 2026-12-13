@@ -64,6 +64,7 @@ function Invoer() {
   const [vorm, setVorm] = useState<CijferKolom | null>(null);
   const [vul, setVul] = useState<{ soort: 'vullen' | 'kopieren'; waarde: string; bron: string } | null>(null);
   const [net, setNet] = useState<string>('');
+  const [nieuw, setNieuw] = useState<{ k: string; l: string; v: string } | null>(null);
   const alle = kolommenVan(d, k.groep, k.vak);
   const kolommen = alle.filter((x) => toonK === 'alles' || (toonK === 'pta' ? x.pta : Object.values(d.cijfers[x.id] ?? {}).some((w) => w.inhalen)));
   const rows = leden(d, k.groep);
@@ -94,8 +95,11 @@ function Invoer() {
   const toets = (e: KeyboardEvent<HTMLInputElement>, x: CijferKolom, l: Leerling) => {
     const ci = kolommen.indexOf(x);
     const ri = rows.indexOf(l);
+    const w0 = waarde(d, x.id, l.id);
     const ga = (c: number, r: number) => document.querySelector<HTMLInputElement>(`[data-cel="${c}-${r}"]`)?.focus();
-    if (e.shiftKey && (e.key === '@' || e.key === '"' || e.code === 'Digit2')) { e.preventDefault(); update((dd) => zetCijfer(dd, x.id, l.id, { telt: waarde(dd, x.id, l.id)?.telt === false })); }
+    if (e.key === 'Delete' && w0) { e.preventDefault(); update((dd) => { delete dd.cijfers[x.id]?.[l.id]; }); }
+    else if (e.key === 'Backspace' && (w0?.inhalen || w0?.vrij)) { e.preventDefault(); update((dd) => { delete dd.cijfers[x.id]?.[l.id]; }); }
+    else if (e.shiftKey && (e.key === '@' || e.key === '"' || e.code === 'Digit2')) { e.preventDefault(); update((dd) => zetCijfer(dd, x.id, l.id, { telt: waarde(dd, x.id, l.id)?.telt === false })); }
     else if (e.shiftKey && (e.code === 'KeyH' || e.key === 'H')) { e.preventDefault(); update((dd) => zetCijfer(dd, x.id, l.id, { inhalen: !waarde(dd, x.id, l.id)?.inhalen, vrij: false })); }
     else if (e.shiftKey && (e.code === 'KeyV' || e.key === 'V')) { e.preventDefault(); update((dd) => zetCijfer(dd, x.id, l.id, { vrij: !waarde(dd, x.id, l.id)?.vrij, inhalen: false })); }
     else if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); ga(ci, ri + 1); }
@@ -160,6 +164,8 @@ function Invoer() {
           ['Kolom verwijderen', () => { if (kolom && window.confirm(`Kolom ${kolom.kop} met alle cijfers verwijderen?`)) { update((dd) => { dd.kolommen = dd.kolommen.filter((x) => x.id !== kolom.id); delete dd.cijfers[kolom.id]; }); setKolomId(null); setVorm(null); } }, !kolom],
         ]} />
         <Menu label="cijfers" items={[
+          ['Cijfer toevoegen', () => { if (!alle.length) return toast('Maak eerst een kolom met het plusje.', 'fout'); setNieuw({ k: cel?.k ?? kolomId ?? alle[0].id, l: cel?.l ?? rows[0]?.id ?? '', v: '' }); }],
+          ['Cijfer verwijderen', () => { if (!cel || !waarde(d, cel.k, cel.l)) return toast('Klik eerst op het cijfer dat je wilt verwijderen.', 'fout'); update((dd) => { delete dd.cijfers[cel.k]?.[cel.l]; }); toast('Cijfer verwijderd'); }],
           ['Telt niet mee (Shift+2)', () => cijferMenu((w) => ({ telt: w?.telt === false }), 'Aangepast: telt niet mee')],
           ['Inhalen (Shift+H)', () => cijferMenu((w) => ({ inhalen: !w?.inhalen, vrij: false }), 'Aangepast: inhalen')],
           ['Vrijstelling (Shift+V)', () => cijferMenu((w) => ({ vrij: !w?.vrij, inhalen: false }), 'Aangepast: vrijstelling')],
@@ -261,6 +267,25 @@ function Invoer() {
         </div>
       )}
       {!kolommen.length && rows.length > 0 && <p className="m6-leeg">Nog geen kolommen. Kies kolom › Nieuwe kolom om te beginnen.</p>}
+      {nieuw && (
+        <Modal title="Cijfer toevoegen" onClose={() => setNieuw(null)} foot={<>
+          <button className="btn ghost" onClick={() => setNieuw(null)}>Annuleren</button>
+          <button className="btn primary" onClick={() => {
+            const n = getal(nieuw.v);
+            if (!nieuw.l) return toast('Kies een leerling.', 'fout');
+            if (n === null) return toast('Vul een cijfer in van 1,0 tot en met 10,0.', 'fout');
+            update((dd) => zetCijfer(dd, nieuw.k, nieuw.l, { v: toon(n), inhalen: false, vrij: false }));
+            setNet(`${nieuw.k}:${nieuw.l}`);
+            setNieuw(null);
+            toast('Cijfer toegevoegd');
+          }}>Toevoegen</button>
+        </>}>
+          <Field label="Leerling"><select className="select" value={nieuw.l} onChange={(e) => setNieuw({ ...nieuw, l: e.target.value })}>{rows.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
+          <Field label="Kolom"><select className="select" value={nieuw.k} onChange={(e) => setNieuw({ ...nieuw, k: e.target.value })}>{alle.map((x) => <option key={x.id} value={x.id}>{x.kop} – {x.naam} ({x.weging}x)</option>)}</select></Field>
+          <Field label="Cijfer"><input className="input" autoFocus inputMode="decimal" placeholder="Bijvoorbeeld 7,5" value={nieuw.v} onChange={(e) => setNieuw({ ...nieuw, v: e.target.value.replace('.', ',') })} /></Field>
+          {waarde(d, nieuw.k, nieuw.l)?.v ? <p className="muted small">Er staat al een {waarde(d, nieuw.k, nieuw.l)?.v}. Dat cijfer wordt vervangen.</p> : null}
+        </Modal>
+      )}
       {vul && kolom && (
         <Modal title={vul.soort === 'vullen' ? `${kolom.kop} vullen` : `Kopiëren naar ${kolom.kop}`} onClose={() => setVul(null)} foot={<>
           <button className="btn ghost" onClick={() => setVul(null)}>Annuleren</button>

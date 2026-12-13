@@ -131,6 +131,8 @@
 .cf6 .m6-tabelwrap { max-height: calc(100vh - 170px); }
 .cf6 .m6-tabel th, .cf6 .m6-tabel td { height: 34px; padding: 0 8px; }
 .cf6 .m6-tabel .kol { width: 58px; min-width: 58px; padding: 0; text-align: center; border-left: 1px solid #e3e6e9; position: relative; }
+.cf6 .m6-tabel thead th.kol { position: sticky; }
+.cf6 .m6-tabel tfoot td.kol { position: sticky; }
 .cf6 .m6-tabel thead .kol button { width: 100%; height: 100%; border: 0; background: none; font-weight: 700; }
 .cf6 .m6-tabel thead tr:nth-child(2) th { top: 34px; }
 .cf6 .m6-tabel thead tr:nth-child(3) th { top: 68px; font-weight: 400; }
