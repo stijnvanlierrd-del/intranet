@@ -10,6 +10,7 @@ import { toast, update, useData } from '../lib/store';
 import { momentPad, openMomenten } from '../lib/terugkomers';
 import { Code, VaultData } from '../lib/types';
 import { vakcode } from '../lib/vakken';
+import { docentCode } from './Docenten';
 
 function regsVan(d: VaultData, key: string) {
   const v = d.verantwoordingen[key];
@@ -138,7 +139,7 @@ export default function Verantwoorden() {
                     return (
                       <td key={o.key} style={{ padding: 3 }}>
                         <button className={`tb-les ${klaar && !codes.length ? '' : kleur(codes)} ${sel?.key === o.key && sel.id === l.id ? 'sel' : ''}`} style={{ width: '100%' }} onClick={() => { setSel({ key: o.key, id: l.id }); setTab('details'); }}>
-                          <span>{vakcode(o.appt.subject ?? o.appt.title)} - {o.appt.location ?? ''}</span>
+                          <span>{[vakcode(o.appt.subject ?? o.appt.title), docentCode(d, o.appt.personIds), o.appt.location].filter(Boolean).join(' - ')}</span>
                           <span>{tekst}</span>
                         </button>
                       </td>

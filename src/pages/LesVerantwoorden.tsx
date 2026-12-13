@@ -1,11 +1,12 @@
 import { ReactNode, useState } from 'react';
 import { ArrowUpAZ, Ban, Camera, Check, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, ChevronUp, CircleAlert, CircleCheck, CircleHelp, Printer, RefreshCw, Trash2, UserRound, Video, X } from 'lucide-react';
 import LessonItems from '../components/LessonItems';
+import WieIsWie from '../components/WieIsWie';
 import { BevestigVerantwoorden, Foto, pasfoto } from '../components/Presentie';
 import { Card, Empty, Field, go, Modal, PageHead, useTitel } from '../components/ui';
 import { Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
-import { addDays, capital, DAYS_SHORT, fmtLong, MONTHS_SHORT, parseIso, today, uid, weekday } from '../lib/dates';
-import { CODES, concept, heeftAanwezigheid, IK, leerlingen, REDENEN, redenVan, sorteer, splitNaam, vanVerantwoording, verantwoord, verwijderLeerling, wijzigConcept, wijzigLeerling, zetCode, zetReden } from '../lib/registraties';
+import { addDays, capital, DAYS_SHORT, fmtLong, MONTHS_SHORT, parseIso, schoolYearStart, shortTime, today, uid, weekday } from '../lib/dates';
+import { CODES, concept, heeftAanwezigheid, tellingen, IK, leerlingen, REDENEN, redenVan, sorteer, splitNaam, vanVerantwoording, verantwoord, verwijderLeerling, wijzigConcept, wijzigLeerling, zetCode, zetReden } from '../lib/registraties';
 import { getUser, hasUnsaved, loadFromNeon, persistNow, toast, update, useData } from '../lib/store';
 import { Code, Leerling } from '../lib/types';
 import { vakcode } from '../lib/vakken';
@@ -276,6 +277,7 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
   const [melden, setMelden] = useState(false);
   const [vraag, setVraag] = useState(false);
   const [uitleg, setUitleg] = useState(false);
+  const [spel, setSpel] = useState(false);
   useTitel('Les verantwoorden');
 
   if (!o) {
@@ -298,6 +300,13 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
   const at = lessen.findIndex((x) => x.key === o.key);
   const jarig = rows.filter((l) => l.birthday?.slice(5) === o.date.slice(5));
   const persoon = rows.find((l) => l.id === focus) ?? rows[0];
+  const leeftijd = (l: Leerling) => (l.birthday ? Number(o.date.slice(0, 4)) - Number(l.birthday.slice(0, 4)) : undefined);
+  const jaarStart = schoolYearStart(o.date);
+  const vakVan = (s: string) => vakcode(s);
+  const telVan = (id: string, code: 'AB' | 'TL', alleenMijn: boolean) => Object.values(d.verantwoordingen)
+    .filter((v) => v.date >= jaarStart && v.date <= o.date && (!alleenMijn || vakVan(v.subject) === vakVan(o.appt.subject ?? o.appt.title)))
+    .reduce((n, v) => n + tellingen(v, id).filter((t) => (code === 'AB' ? t.code === 'AB' || t.code === 'ZK' : t.code === code)).length, 0);
+  const dagLessen = occurrences(d, o.date, o.date, false).filter((x) => x.appt.isLesson).sort((a, b) => a.start.localeCompare(b.start));
   const melding = (l: Leerling) => [l.kenmerk, c.notities[l.id]].filter(Boolean).join(' · ');
 
   const zet = (ids: string[], code: Code, aan: boolean) =>
@@ -519,13 +528,28 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
                   ))}
                 </Blok>
                 <Blok title="Jarig">
-                  {jarig.length ? <p className="vw-blok-in">{jarig.map((l) => l.name).join(', ')}</p> : <p className="vw-blok-in leeg">Er zijn geen jarige leerlingen</p>}
+                  {jarig.length ? <p className="vw-blok-in">{jarig.map((l) => `${l.name}${leeftijd(l) ? ` (${leeftijd(l)} jaar)` : ''}`).join(', ')}</p> : <p className="vw-blok-in leeg">Er zijn geen jarige leerlingen</p>}
+                </Blok>
+                <Blok title="Tools">
+                  <button className="vw-optie" onClick={() => setSpel(true)}><CircleHelp size={15} /> Wie is wie?</button>
                 </Blok>
               </>
             ) : (
-              <Blok title={persoon.name} vast key={persoon.id}>
+              <>
+                <Blok title="Leerlingpas" vast key={`pas-${persoon.id}`}>
+                  <div className="vw-blok-in vw-pas">
+                    <Foto name={persoon.name} photo={persoon.photo} />
+                    <div>
+                      <b>{persoon.name}</b>
+                      {persoon.nr && <span>{persoon.nr}</span>}
+                      <span>{[persoon.group, persoon.studie].filter(Boolean).join(' · ') || 'Geen groep'}</span>
+                      <a href={`#/leerlingen/${persoon.id}`}>meer details</a>
+                    </div>
+                  </div>
+                </Blok>
+              <Blok title="Deze les" vast key={persoon.id}>
                 <div className="vw-blok-in stack" style={{ gap: 12 }}>
-                  <div className="vw-persoon"><Foto name={persoon.name} photo={persoon.photo} /><FotoKiezer l={persoon} /></div>
+                  <div className="vw-persoon"><FotoKiezer l={persoon} /></div>
                   <div className="vw-persooncodes">{codes(persoon.id).length ? CODES.filter((x) => codes(persoon.id).includes(x.code)).map((x) => x.lang).join(', ') : 'Nog geen registratie'}</div>
                   {codes(persoon.id).some((x) => ['AB', 'TL', 'UI'].includes(x)) && (
                     <>
@@ -542,6 +566,42 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
                   <Field label="Kenmerken"><input className="input" value={persoon.kenmerk ?? ''} onChange={(e) => update((dd) => wijzigLeerling(dd, persoon.id, { kenmerk: e.target.value || undefined }))} /></Field>
                 </div>
               </Blok>
+                <Blok title="Registraties dit schooljaar">
+                  <table className="vw-telling">
+                    <thead><tr><th /><th>Mijn lessen</th><th>Totaal</th></tr></thead>
+                    <tbody>
+                      <tr><td>Absent</td><td>{telVan(persoon.id, 'AB', true)}</td><td>{telVan(persoon.id, 'AB', false)}</td></tr>
+                      <tr><td>Te laat</td><td>{telVan(persoon.id, 'TL', true)}</td><td>{telVan(persoon.id, 'TL', false)}</td></tr>
+                    </tbody>
+                  </table>
+                </Blok>
+                <Blok title="Extra informatie">
+                  <div className="vw-blok-in">
+                    {persoon.zorg || persoon.medisch || persoon.kenmerk ? (
+                      <dl>
+                        {persoon.kenmerk && <div><dt>Kenmerk</dt><dd>{persoon.kenmerk}</dd></div>}
+                        {persoon.zorg && <div><dt>Zorg</dt><dd>{persoon.zorg}</dd></div>}
+                        {persoon.medisch && <div><dt>Medisch</dt><dd>{persoon.medisch}</dd></div>}
+                      </dl>
+                    ) : <p className="leeg">Geen extra informatie</p>}
+                    <div className="vw-bladeren">
+                      <button onClick={() => go(`berichten/nieuw/${persoon.id}`)}>bericht sturen</button>
+                      <button onClick={() => go(`leerlingen/${persoon.id}/begeleiding/logboek`)}>logboek</button>
+                    </div>
+                  </div>
+                </Blok>
+                <Blok title={`Agenda van ${splitNaam(persoon.name)[0] || persoon.name}`}>
+                  <ul className="vw-dagagenda">
+                    {dagLessen.map((x) => (
+                      <li key={x.key} className={x.key === o.key ? 'nu' : ''}>
+                        <span>{x.lesLabel ?? '–'}</span>
+                        <a href={`#/${pad(x.key)}`}>{x.appt.title}</a>
+                        <small>{shortTime(x.start)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </Blok>
+              </>
             )}
           </aside>
         ) : (
@@ -561,6 +621,7 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
           onClose={() => setVraag(false)}
         />
       )}
+      {spel && <WieIsWie rows={rows.filter((l) => l.id !== IK)} onClose={() => setSpel(false)} />}
       {uitleg && (
         <Modal title="Uitleg" onClose={() => setUitleg(false)}>
           <p>Kies leerlingen in het fotoboek of vink ze aan in de leerlinglijst. Wie je niets geeft, wordt bij het verantwoorden present gemeld.</p>

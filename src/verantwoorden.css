@@ -120,3 +120,26 @@
   .main:has(.vw) { margin: 0; }
   .vw-tabel-wrap { max-height: none; overflow: visible; }
 }
+.vw-pas { display: flex; gap: 10px; align-items: flex-start; }
+.vw .vw-pas .pres-foto { width: 54px; height: 62px; border-radius: 2px; font-size: 16px; }
+.vw-pas div { display: grid; gap: 2px; font-size: 12px; min-width: 0; }
+.vw-pas b { font-size: 13px; overflow-wrap: anywhere; }
+.vw-pas a, .vw-dagagenda a { color: #1272d0; }
+.vw-telling { width: 100%; border-collapse: collapse; font-size: 12px; }
+.vw-telling th, .vw-telling td { padding: 4px 6px; border-bottom: 1px solid #eceef0; text-align: left; }
+.vw-telling th { font-weight: 600; color: #666; }
+.vw-dagagenda { list-style: none; margin: 0; padding: 4px 0; font-size: 12px; }
+.vw-dagagenda li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 6px; padding: 4px 8px; }
+.vw-dagagenda li.nu { background: #dceefe; }
+.vw-dagagenda span { display: inline-grid; place-items: center; height: 17px; border-radius: 2px; background: #3b4148; color: #fff; font-size: 10px; font-weight: 700; }
+.vw-dagagenda small { color: #888; }
+.wiw-foto { display: grid; place-items: center; width: 180px; height: 210px; margin: 8px auto 16px; border-radius: 4px; background: #e9edf1; overflow: hidden; }
+.wiw-foto img { width: 100%; height: 100%; object-fit: cover; }
+.wiw-foto span { display: grid; text-align: center; font-size: 46px; font-weight: 800; color: #1272d0; }
+.wiw-foto small { font-size: 14px; font-weight: 600; color: #666; }
+.wiw-opties { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wiw-opties .btn.goed { background: #e3f3e4; border-color: #2f9e4a; color: #1f6e31; opacity: 1; }
+.wiw-opties .btn.fout { background: #fdeaea; border-color: #d9363e; color: #a3262c; opacity: 1; }
+.wiw-melding { min-height: 22px; margin: 10px 0 0; text-align: center; font-weight: 600; }
+.wiw-uitslag { text-align: center; padding: 12px 0; }
+.wiw-uitslag b { font-size: 28px; color: #1272d0; }

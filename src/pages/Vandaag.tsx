@@ -7,6 +7,7 @@ import { leerlingen, tellingen } from '../lib/registraties';
 import { toast, update, useData } from '../lib/store';
 import { isMoment, momentPad, momenten } from '../lib/terugkomers';
 import { Mededeling } from '../lib/types';
+import { docentCode } from './Docenten';
 
 const TAG: Record<string, string> = { toets: 'Proefwerk', so: 'SO', mondeling: 'MO', huiswerk: 'Huiswerk', informatie: 'Info' };
 
@@ -37,7 +38,7 @@ function Afsprakenlijst() {
                 <b>{shortTime(o.start)} - {shortTime(o.end)}</b>
                 <span className="r">
                   {o.lesLabel && <span className="nr">{o.lesLabel}</span>}
-                  <span>{o.appt.title}{o.appt.location ? ` (${o.appt.location})` : ''}</span>
+                  <span>{[o.appt.title, docentCode(d, o.appt.personIds)].filter(Boolean).join(' - ')}{o.appt.location ? ` (${o.appt.location})` : ''}</span>
                   <span className="tags">
                     {items.map((x) => <span key={x.id} className="m6-pil">{TAG[x.kind]}</span>)}
                     {voorbij && !verantwoord && !o.cancelled && <span className="m6-uitroep" title="Niet verantwoord">!</span>}

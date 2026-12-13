@@ -261,3 +261,33 @@
 @media (max-width: 900px) { .bm-raster { grid-template-columns: minmax(0, 1fr); } .bm-raster > div[style] { grid-column: auto !important; } }
 .beperkt .pres-foto img, .beperkt .br-preview img, .beperkt .vw-foto img { filter: blur(9px); }
 .beperkt .m6-persoon small, .beperkt .pl-lijst small { visibility: hidden; }
+
+/* ---------- Vlak en rond: geen glas meer, alle knoppen dezelfde ronde vorm ---------- */
+:root {
+  --glass: #ffffff;
+  --glass-strong: #ffffff;
+  --glass-border: #d9dde1;
+  --glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.glass-orb, .glass-card-art, .glass-chip, .glass-lines, .glass-img { display: none !important; }
+.card, .modal, .lesson-pop, .toast { background-color: #fff; }
+.overlay { background: rgba(20, 30, 45, 0.45); }
+
+.btn, .m6 .m6-knop, .lbtn, .vw-acties button, .bm-balk button, .vw-optie, .vw-bladeren button {
+  border-radius: 999px !important;
+}
+.btn { box-shadow: none; background: #fff; border: 1px solid #1a8cf0; color: #1a8cf0; }
+.btn:hover { background: #e8f3fe; box-shadow: none; }
+.btn:active { transform: none; }
+.btn.primary { background: #1a8cf0; border-color: #1a8cf0; color: #fff; box-shadow: none; }
+.btn.primary:hover { background: #1272d0; }
+.btn.ghost { border-color: transparent; background: transparent; color: #555; }
+.btn.ghost:hover { background: #f0f2f4; }
+.btn.danger { border-color: #c63d3a; color: #c63d3a; }
+.btn.icon, .btn.sm.icon { width: 38px; padding: 0; justify-content: center; border-radius: 50% !important; }
+.btn.sm.icon { width: 30px; }
+.m6 .m6-knop { padding: 0 18px; }
+.bm-balk button { padding: 0 12px; border-color: #1a8cf0; color: #1a8cf0; }
+.bm-balk select.m6-in { border-radius: 999px; padding: 0 12px; }
+.m6 .m6-menuknop { padding: 4px 12px; border: 1px solid #1a8cf0; border-radius: 999px; }

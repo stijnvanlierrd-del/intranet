@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { BookOpenText, CalendarCheck2, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, CircleCheck, CircleHelp, CircleUserRound, ClipboardCheck, Clock3, Cloud, CloudOff, FileText, Flag, FolderOpen, GraduationCap, House, LogOut, Mail, Menu, MessagesSquare, School, Search, Shield, ShieldCheck } from 'lucide-react';
+import { BookOpenText, CalendarCheck2, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, CircleCheck, CircleHelp, CircleUserRound, ClipboardCheck, Clock3, Cloud, CloudOff, FileText, Flag, FolderOpen, GraduationCap, House, LogOut, Mail, Menu, MessagesSquare, School, Search, Shield, ShieldCheck, Users } from 'lucide-react';
 import { HelpMenu } from './components/Help';
 import NeonGate from './components/NeonGate';
 import Zoeken from './components/Zoeken';
@@ -15,6 +15,7 @@ import Aanwezigheid from './pages/Aanwezigheid';
 import Berichten from './pages/Berichten';
 import Bronnen from './pages/Bronnen';
 import Cijfers from './pages/Cijfers';
+import Docenten from './pages/Docenten';
 import Keuzewerktijd from './pages/Keuzewerktijd';
 import Toestemmingen from './pages/Toestemmingen';
 import Vandaag from './pages/Vandaag';
@@ -35,6 +36,7 @@ interface NavDef {
 const PAGINAS: Record<string, () => ReactNode> = {
   vandaag: () => <Vandaag />,
   leerlingen: () => <Leerlingen />,
+  docenten: () => <Docenten />,
   agenda: () => <Agenda />,
   verantwoorden: () => <Verantwoorden />,
   aanwezigheid: () => <Aanwezigheid />,
@@ -51,6 +53,7 @@ const PAGINAS: Record<string, () => ReactNode> = {
 const NAV: NavDef[] = [
   { id: 'vandaag', label: 'Vandaag', href: 'vandaag', icon: <House size={21} /> },
   { id: 'leerlingen', label: 'Leerlingen', href: 'leerlingen', icon: <GraduationCap size={21} /> },
+  { id: 'docenten', label: 'Docenten', href: 'docenten', icon: <Users size={21} /> },
   { id: 'agenda', label: 'Agenda', href: 'agenda', icon: <CalendarDays size={21} /> },
   {
     id: 'verantwoorden',
