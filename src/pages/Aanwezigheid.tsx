@@ -8,9 +8,15 @@ import { leerlingen, sorteer, Telcode, tellingen } from '../lib/registraties';
 import { momentPad, momentSleutel } from '../lib/terugkomers';
 import { toast, update, useData } from '../lib/store';
 import { Leerling, Maatregel } from '../lib/types';
+import { Meldingen, Registraties } from './Verzuim';
+import { Beheer, MaatregelenMx } from './MaatregelenMx';
 
 export default function Aanwezigheid() {
   const route = useRoute();
+  if (route[1] === 'meldingen') return <Meldingen />;
+  if (route[1] === 'registraties') return <Registraties />;
+  if (route[1] === 'maatregelen') return <MaatregelenMx />;
+  if (route[1] === 'beheer') return <Beheer />;
   return route[1] === 'inzicht' ? <Inzicht /> : <Terugkomers />;
 }
 
@@ -31,7 +37,7 @@ function Terugkomers() {
   const klassen = [...new Set([...leden.values()].map((l) => l.group).filter((g) => g !== undefined))].sort();
   const status = (m: Maatregel) => (m.gemeld === undefined ? 'open' : m.gemeld ? 'ja' : 'nee');
   const rows = d.maatregelen
-    .filter((m) => m.date >= p.van && m.date <= p.tot && leden.has(m.leerlingId))
+    .filter((m) => m.status !== 'ingetrokken' && m.date && m.date >= p.van && m.date <= p.tot && leden.has(m.leerlingId))
     .filter((m) => (!f.status || status(m) === f.status) && (!f.klas || leden.get(m.leerlingId)?.group === f.klas) && (!f.soort || m.soort === f.soort))
     .sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`));
   const meld = (m: Maatregel, gemeld: boolean) => update((dd) => { const x = dd.maatregelen.find((y) => y.id === m.id); if (x) x.gemeld = m.gemeld === gemeld ? undefined : gemeld; });

@@ -130,6 +130,96 @@ export interface Maatregel {
   omschrijving: string;
   gemeld?: boolean;
   verantwoord?: string;
+  status?: MxStatus;
+  defId?: ID;
+  bron?: string;
+  notitie?: string;
+  historie?: MxHistorie[];
+}
+
+export type MxStatus = 'gepland' | 'ongepland' | 'gemeld' | 'ingetrokken';
+
+export interface MxHistorie {
+  op: string;
+  date: string;
+  start: string;
+  end: string;
+  reden: string;
+}
+
+export interface LesRegistratie {
+  id: ID;
+  leerlingId: ID;
+  date: string;
+  lesNr?: number;
+  vak: string;
+  docent: string;
+  groep: string;
+  code: string;
+  omschrijving: string;
+  telcode: 'AB' | 'ZK' | 'TL' | 'UI' | 'HV' | 'MV' | 'MK' | 'VR';
+  geoorloofd: boolean;
+}
+
+export interface AbsReden {
+  code: string;
+  omschrijving: string;
+  soort: 'ziek' | 'absent';
+  geoorloofd: boolean;
+  gearchiveerd?: boolean;
+}
+
+export interface Verzuimmelding {
+  id: ID;
+  leerlingId: ID;
+  soort: 'ziek' | 'afwezig';
+  reden: string;
+  van: string;
+  vanTijd: string;
+  tot?: string;
+  totTijd?: string;
+  herhaalTot?: string;
+  opmerking: string;
+  door: string;
+  aangemaakt: string;
+  beter?: string;
+}
+
+export interface MxDef {
+  id: ID;
+  type: 'terugkom' | 'logboek';
+  titel: string;
+  omschrijving: string;
+  drempel: number;
+  registratie: 'AB' | 'ZK' | 'TL' | 'UI' | 'MK' | 'HV' | 'MV';
+  schoneLei: boolean;
+  aantal: number;
+  duur: number;
+  berichtLeerling: boolean;
+  berichtOuder: boolean;
+  taak?: string;
+  toewijzen?: string;
+  studies: string[];
+  aangemaakt: string;
+}
+
+export interface MxBerichtTekst {
+  aanhef: 'Hallo' | 'Beste' | 'Geachte';
+  extra: string;
+  afsluiting: string;
+}
+
+export interface MxInstellingen {
+  auto: boolean;
+  planOp: 'moment' | 'dag';
+  doorZiek: boolean;
+  doorAfwezig: boolean;
+  doorNietGemeld: boolean;
+  uitzonderingen: { id: ID; van: string; tot: string; naam: string }[];
+  afwijkend: boolean;
+  momenten: { id: ID; dag: number; start: string; end: string }[];
+  resets: string[];
+  berichten: Record<string, MxBerichtTekst>;
 }
 
 export type Voortgang = 'Niet gestart' | 'Mee bezig' | 'Ingeleverd' | 'Beoordeeld';
@@ -376,4 +466,10 @@ export interface VaultData {
   kwt: KwtUur[];
   logboek: LogItem[];
   mededelingen: Mededeling[];
+  absredenen: AbsReden[];
+  meldingen: Verzuimmelding[];
+  lesregistraties: LesRegistratie[];
+  mxDefs: MxDef[];
+  mx: MxInstellingen;
+  mxLog: string[];
 }

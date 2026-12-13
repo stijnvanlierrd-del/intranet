@@ -6,7 +6,8 @@ import { addDays, DAYS_SHORT, fmtDayMonth, fmtShort, isoWeek, MONTHS_SHORT, star
 import { periode, Periode, schuif } from '../lib/periode';
 import { tellingen, Telcode, vanVerantwoording, wijzigLeerling } from '../lib/registraties';
 import { toast, update, useData } from '../lib/store';
-import { Leerling, LogItem, Opp, VaultData } from '../lib/types';
+import { Leerling, LogItem, Opp, VaultData, Verzuimmelding } from '../lib/types';
+import { lesBekend, redenVanCode } from '../lib/verzuim';
 import { Box, Knoppen, Wijzig } from './Leerlingen';
 
 const opgeslagen = () => toast('Wijzigingen zijn opgeslagen.');
@@ -86,7 +87,71 @@ function Logboek({ l }: { l: Leerling }) {
 const SOORTEN: [Telcode, string][] = [['AB', 'Absent'], ['UI', 'Uitgestuurd'], ['TL', 'Te laat'], ['ZK', 'Ziek'], ['VR', 'Vrijstelling'], ['HV', 'Huiswerk vergeten'], ['MV', 'Materiaal vergeten'], ['MK', 'Mobiel in de klas']];
 
 function registratiesVan(d: VaultData, id: string, van: string, tot: string) {
-  return Object.values(d.verantwoordingen).filter((v) => v.date >= van && v.date <= tot).flatMap((v) => tellingen(v, id).map((t) => ({ ...t, date: v.date })));
+  return [
+    ...Object.values(d.verantwoordingen).filter((v) => v.date >= van && v.date <= tot).flatMap((v) => tellingen(v, id).map((t) => ({ ...t, date: v.date }))),
+    ...d.lesregistraties.filter((r) => r.leerlingId === id && r.date >= van && r.date <= tot && !lesBekend(d, r)).map((r) => ({ code: r.telcode as Telcode, ge: r.geoorloofd, date: r.date })),
+  ];
+}
+
+const MAANDEN = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
+const DAGEN_LANG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const datumLang = (s: string, jaar = true) => { const x = new Date(`${s}T12:00`); return `${DAGEN_LANG[x.getDay()]} ${x.getDate()} ${MAANDEN[x.getMonth()].toLowerCase()}${jaar ? ` ${x.getFullYear()}` : ''}`; };
+
+function meldingTijd(m: Verzuimmelding) {
+  const heleDag = (t?: string) => !t || t === '00:00' || t === '23:59';
+  const eind = m.tot ?? m.beter?.slice(0, 10);
+  const eindTijd = m.tot ? m.totTijd : m.beter?.slice(11, 16);
+  if (!eind || eind === m.van) {
+    if (heleDag(m.vanTijd) && heleDag(eindTijd)) return datumLang(m.van);
+    return `${datumLang(m.van)} om ${m.vanTijd}${eindTijd && !heleDag(eindTijd) && eind === m.van ? ` - ${eindTijd}` : ''}`;
+  }
+  if (heleDag(m.vanTijd) && (heleDag(eindTijd) || !m.tot)) {
+    const dagVoor = m.tot ? eind : addDays(eind, -1);
+    return dagVoor === m.van ? datumLang(m.van) : `${datumLang(m.van, false)} t/m ${datumLang(dagVoor, false)}`;
+  }
+  return `${datumLang(m.van, false)} om ${m.vanTijd} t/m ${datumLang(eind, false)} om ${eindTijd}`;
+}
+
+function Meldingenlijst({ l }: { l: Leerling }) {
+  const d = useData();
+  const [q, setQ] = useState('');
+  const z = q.trim().toLowerCase();
+  const ms = d.meldingen.filter((m) => m.leerlingId === l.id).sort((a, b) => `${b.van}${b.vanTijd}`.localeCompare(`${a.van}${a.vanTijd}`));
+  const titel = (m: Verzuimmelding) => (m.soort === 'ziek' ? 'Ziek' : redenVanCode(d, m.reden)?.omschrijving === 'Ondersteuning' ? 'Ondersteuning' : `Absent: ${m.reden === 'ES' ? 'Elders stage' : redenVanCode(d, m.reden)?.omschrijving.toLowerCase() ?? 'afwezig'}`);
+  const zicht = ms.filter((m) => !z || `${titel(m)} ${m.opmerking}`.toLowerCase().includes(z));
+  return (
+    <Box title="Meldingen">
+      <div className="lr-kop"><span>{zicht.length} meldingen</span><input className="m6-in" type="search" placeholder="Zoeken op type of opmerking" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      {zicht.length ? <ul className="lr-lijst">{zicht.map((m) => (
+        <li key={m.id}><b>{titel(m)}{m.beter && m.soort === 'ziek' && <span className="lr-beter">Beter gemeld</span>}</b><span>{meldingTijd(m)}</span>{m.opmerking && <small>{m.opmerking}</small>}</li>
+      ))}</ul> : <p className="mk-leeg">Er zijn geen meldingen. <button className="link" onClick={() => go('aanwezigheid/meldingen')}>Nieuwe verzuimmelding</button></p>}
+    </Box>
+  );
+}
+
+function Lesregistraties({ l }: { l: Leerling }) {
+  const d = useData();
+  const [q, setQ] = useState('');
+  const z = q.trim().toLowerCase();
+  const rs = d.lesregistraties.filter((r) => r.leerlingId === l.id && (!z || `${r.code} ${r.omschrijving} ${r.vak} ${r.docent} ${r.groep}`.toLowerCase().includes(z))).sort((a, b) => `${b.date}${String(b.lesNr ?? 0).padStart(2, '0')}`.localeCompare(`${a.date}${String(a.lesNr ?? 0).padStart(2, '0')}`));
+  const maanden = [...new Set(rs.map((r) => r.date.slice(0, 7)))];
+  return (
+    <Box title="Lesregistraties">
+      <div className="lr-kop"><span>{rs.length} lesregistraties</span><input className="m6-in" type="search" placeholder="Zoek op code, omschrijving of les" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      {maanden.length ? maanden.map((m) => (
+        <section key={m}>
+          <h4 className="lr-maand">{MAANDEN[Number(m.slice(5)) - 1]}</h4>
+          <ul className="lr-lijst">{rs.filter((r) => r.date.startsWith(m)).map((r) => (
+            <li key={r.id} className="lr-reg">
+              <i className="lr-code">{r.code}</i>
+              <span><b>{r.omschrijving}</b><span>{[r.vak, r.docent, r.groep].filter(Boolean).join(' - ')}</span></span>
+              <span className="lr-wanneer">{DAYS_SHORT[new Date(`${r.date}T12:00`).getDay()]} {Number(r.date.slice(8))} {MAANDEN[Number(r.date.slice(5, 7)) - 1].toLowerCase()}<em>{r.lesNr ? `${r.lesNr}e uur` : 'e uur'}</em></span>
+            </li>
+          ))}</ul>
+        </section>
+      )) : <p className="mk-leeg">Er zijn geen geïmporteerde lesregistraties.</p>}
+    </Box>
+  );
 }
 
 function Verzuim({ l }: { l: Leerling }) {
@@ -174,7 +239,7 @@ export function Begeleiding({ l }: { l: Leerling }) {
     <>
       <Tabs tabs={BEGELEIDING} actief={tab} basis={`leerlingen/${l.id}/begeleiding`} />
       {tab === 'logboek' && <Logboek l={l} />}
-      {tab === 'verzuim' && <Verzuim l={l} />}
+      {tab === 'verzuim' && <><Verzuim l={l} /><Meldingenlijst l={l} /><Lesregistraties l={l} /></>}
       {tab === 'kenmerken' && <TekstVak l={l} veld="kenmerk" title="Kenmerken" leeg="Er zijn geen kenmerken. Een kenmerk geeft het blauwe uitroepteken bij het verantwoorden." />}
       {tab === 'zorg' && <TekstVak l={l} veld="zorg" title="Zorg" leeg="Er is geen zorginformatie." />}
       {tab === 'toetsen' && <Toetsen l={l} />}

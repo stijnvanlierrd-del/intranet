@@ -10,7 +10,7 @@ export const isMoment = (key: string) => key.startsWith(PREFIX);
 export const momentPad = (key: string) => `agenda/terugkomers/${encodeURIComponent(key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key)}`;
 
 export function maatregelenVan(d: VaultData, sleutel: string): Maatregel[] {
-  return d.maatregelen.filter((m) => momentSleutel(m) === sleutel);
+  return d.maatregelen.filter((m) => m.date && m.status !== 'ingetrokken' && m.status !== 'ongepland' && momentSleutel(m) === sleutel);
 }
 
 export function momentNaam(ms: Maatregel[]): string {
@@ -24,7 +24,7 @@ export const momentKlaar = (ms: Maatregel[]) => ms.length > 0 && ms.every((m) =>
 export function momenten(d: VaultData, from: string, to: string): Occ[] {
   const groepen = new Map<string, Maatregel[]>();
   for (const m of d.maatregelen) {
-    if (m.date < from || m.date > to) continue;
+    if (!m.date || m.status === 'ingetrokken' || m.status === 'ongepland' || m.date < from || m.date > to) continue;
     const k = momentSleutel(m);
     groepen.set(k, [...(groepen.get(k) ?? []), m]);
   }
@@ -50,6 +50,7 @@ export function openMomenten(d: VaultData): string[] {
   const nu = toMin(nowTime());
   const open = new Set<string>();
   for (const m of d.maatregelen) {
+    if (!m.date || m.status === 'ingetrokken' || m.status === 'ongepland') continue;
     if (!m.verantwoord && (m.date < t || (m.date === t && toMin(m.end) <= nu))) open.add(momentSleutel(m));
   }
   return [...open].sort();

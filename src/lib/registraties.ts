@@ -1,3 +1,4 @@
+import { vulMeldingen } from './verzuim';
 import { Occ } from './agenda';
 import { Code, Concept, Leerling, PresenceStatus, Reden, VaultData, Verantwoording } from './types';
 
@@ -114,7 +115,7 @@ export function vanVerantwoording(v: Verantwoording): Concept {
 export function concept(d: VaultData, key: string): Concept {
   if (d.concepten[key]) return d.concepten[key];
   const v = d.verantwoordingen[key];
-  return v ? vanVerantwoording(v) : { regs: {}, notities: {}, reden: '', geoorloofd: false };
+  return v ? vanVerantwoording(v) : vulMeldingen(d, key, { regs: {}, notities: {}, reden: '', geoorloofd: false });
 }
 
 export function wijzigConcept(d: VaultData, key: string, fn: (c: Concept) => void): void {

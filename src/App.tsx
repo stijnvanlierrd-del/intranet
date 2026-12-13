@@ -6,10 +6,11 @@ import Zoeken from './components/Zoeken';
 import { go, Modal, useRoute } from './components/ui';
 import { openVerantwoordingen } from './lib/agenda';
 import { openMomenten } from './lib/terugkomers';
+import { mxNodig, mxVerwerk } from './lib/mx';
 import { syncRoosterIfStale } from './components/Rooster';
 import { NeonUser, signOut } from './lib/neon';
 import { emptyData } from './lib/seed';
-import { hasUnsaved, loadFromNeon, persistNow, setTestData, toast, useData, useMaybeData, useSync, useUi } from './lib/store';
+import { hasUnsaved, loadFromNeon, persistNow, setTestData, toast, useData, update, useMaybeData, useSync, useUi } from './lib/store';
 import Activiteiten from './pages/Activiteiten';
 import Aanwezigheid from './pages/Aanwezigheid';
 import Berichten from './pages/Berichten';
@@ -57,13 +58,17 @@ const NAV: NavDef[] = [
   { id: 'agenda', label: 'Agenda', href: 'agenda', icon: <CalendarDays size={21} /> },
   {
     id: 'verantwoorden',
-    label: 'Verantwoorden',
-    href: 'verantwoorden',
+    label: 'Aanwezigheid',
+    href: 'aanwezigheid/meldingen',
     icon: <CalendarCheck2 size={21} />,
     sub: [
-      { id: 'verantwoordingen', label: 'Verantwoordingen', href: 'verantwoorden' },
+      { id: 'meldingen', label: 'Meldingen', href: 'aanwezigheid/meldingen' },
+      { id: 'registraties', label: 'Registraties', href: 'aanwezigheid/registraties' },
+      { id: 'verantwoordingen', label: 'Verantwoorden', href: 'verantwoorden' },
       { id: 'terugkomers', label: 'Terugkomers', href: 'aanwezigheid/terugkomers' },
+      { id: 'maatregelen', label: 'Maatregelen', href: 'aanwezigheid/maatregelen' },
       { id: 'inzicht', label: 'Inzicht', href: 'aanwezigheid/inzicht' },
+      { id: 'beheer', label: 'Beheer', href: 'aanwezigheid/beheer' },
     ],
   },
   { id: 'keuzewerktijd', label: 'Keuzewerktijd', href: 'keuzewerktijd', icon: <Clock3 size={21} /> },
@@ -126,8 +131,13 @@ function Shell() {
 
   useEffect(() => {
     if (!route[0] || !PAGINAS[route[0]]) go('vandaag');
-    if (route[0] === 'aanwezigheid' && route[1] !== 'inzicht' && route[1] !== 'terugkomers') go('verantwoorden');
+    if (route[0] === 'aanwezigheid' && !['inzicht', 'terugkomers', 'meldingen', 'registraties', 'maatregelen', 'beheer'].includes(route[1] ?? '')) go('aanwezigheid/meldingen');
   }, [route]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => { if (mxNodig(d)) update((dd) => { mxVerwerk(dd); }); }, 1200);
+    return () => window.clearTimeout(t);
+  }, [d.verantwoordingen, d.meldingen, d.mxDefs, d.mx, d.maatregelen]);
 
   useEffect(() => {
     localStorage.setItem('beperkt', beperkt ? '1' : '0');

@@ -1,5 +1,5 @@
 import { VAKKEN } from './vakken';
-import { Settings, VaultData } from './types';
+import { Settings, VaultData, AbsReden, MxInstellingen } from './types';
 
 export const SUBJECTS = VAKKEN;
 
@@ -32,6 +32,32 @@ export const DEFAULT_SETTINGS: Settings = {
   agendaView: 'schoolweek',
 };
 
+export const STANDAARD_REDENEN: AbsReden[] = [
+  { code: 'Z', omschrijving: 'Ziek', soort: 'ziek', geoorloofd: true },
+  { code: 'T', omschrijving: 'Dokter of tandarts', soort: 'absent', geoorloofd: true },
+  { code: 'F', omschrijving: 'Familieomstandigheden', soort: 'absent', geoorloofd: true },
+  { code: 'BV', omschrijving: 'Bijzonder verlof', soort: 'absent', geoorloofd: true },
+  { code: 'S', omschrijving: 'Schoolactiviteit', soort: 'absent', geoorloofd: true },
+  { code: 'AG', omschrijving: 'Geoorloofd', soort: 'absent', geoorloofd: true },
+  { code: 'EG', omschrijving: 'Elders aanwezig', soort: 'absent', geoorloofd: true },
+  { code: 'ES', omschrijving: 'Elders stage', soort: 'absent', geoorloofd: true },
+  { code: 'OS', omschrijving: 'Ondersteuning', soort: 'absent', geoorloofd: true },
+  { code: 'O', omschrijving: 'Ongeoorloofd', soort: 'absent', geoorloofd: false },
+];
+
+export const STANDAARD_MX: MxInstellingen = {
+  auto: true,
+  planOp: 'moment',
+  doorZiek: true,
+  doorAfwezig: true,
+  doorNietGemeld: true,
+  uitzonderingen: [],
+  afwijkend: false,
+  momenten: [{ id: 'm1', dag: -1, start: '15:30', end: '16:30' }],
+  resets: [],
+  berichten: {},
+};
+
 export function emptyData(name: string): VaultData {
   return {
     version: 4,
@@ -61,6 +87,12 @@ export function emptyData(name: string): VaultData {
     kwt: [],
     logboek: [],
     mededelingen: [],
+    absredenen: STANDAARD_REDENEN,
+    meldingen: [],
+    lesregistraties: [],
+    mxDefs: [],
+    mx: STANDAARD_MX,
+    mxLog: [],
   };
 }
 
@@ -95,5 +127,11 @@ export function normalize(d: Partial<VaultData> | null | undefined, name: string
     kwt: d.kwt ?? [],
     logboek: d.logboek ?? [],
     mededelingen: d.mededelingen ?? [],
+    absredenen: d.absredenen ? [...d.absredenen, ...STANDAARD_REDENEN.filter((r) => !d.absredenen?.some((x) => x.code === r.code))] : STANDAARD_REDENEN,
+    meldingen: d.meldingen ?? [],
+    lesregistraties: d.lesregistraties ?? [],
+    mxDefs: d.mxDefs ?? [],
+    mx: { ...STANDAARD_MX, ...(d.mx ?? {}) },
+    mxLog: d.mxLog ?? [],
   };
 }
