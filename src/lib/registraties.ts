@@ -60,8 +60,8 @@ export function wijzigLeerling(d: VaultData, id: string, patch: Partial<Omit<Lee
   if ('group' in patch) s.klas = patch.group;
   if ('birthday' in patch) s.geboren = patch.birthday;
   if ('kenmerk' in patch) s.kenmerk = patch.kenmerk;
-  const { nr, email, phone, address, ouders, aanvullend } = { ...s.profiel, ...patch };
-  s.profiel = { nr, email, phone, address, ouders, aanvullend };
+  const { name: _n, photo: _p, group: _g, birthday: _b, kenmerk: _k, ...rest } = patch;
+  s.profiel = { ...s.profiel, ...rest };
 }
 
 export function verwijderLeerling(d: VaultData, id: string): void {

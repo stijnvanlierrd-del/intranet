@@ -50,6 +50,17 @@ export function emptyData(name: string): VaultData {
     maatregelen: [],
     opdrachten: [],
     studiewijzers: [],
+    kolommen: [],
+    cijfers: {},
+    toetsen: [],
+    toestemmingen: [],
+    bronnen: [],
+    activiteiten: [],
+    berichten: [],
+    mappen: [],
+    kwt: [],
+    logboek: [],
+    mededelingen: [],
   };
 }
 
@@ -62,7 +73,7 @@ export function normalize(d: Partial<VaultData> | null | undefined, name: string
   return {
     version: 4,
     updatedAt: d.updatedAt ?? base.updatedAt,
-    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView, presentieView: settings.presentieView, photo: settings.photo, presentieSort: settings.presentieSort, klas: settings.klas, geboren: settings.geboren, kenmerk: settings.kenmerk, profiel: settings.profiel, signalering: settings.signalering },
+    settings: { name: settings.name, lessons: settings.lessons, breaks: settings.breaks, agendaView: settings.agendaView, presentieView: settings.presentieView, photo: settings.photo, presentieSort: settings.presentieSort, klas: settings.klas, geboren: settings.geboren, kenmerk: settings.kenmerk, profiel: settings.profiel, signalering: settings.signalering, cijferAlles: settings.cijferAlles, doorsturen: settings.doorsturen, mobiel: settings.mobiel, email: settings.email },
     calendars,
     appointments: (d.appointments ?? []).filter((a) => calendars.some((c) => c.id === a.calendarId)),
     verantwoordingen: d.verantwoordingen ?? {},
@@ -73,5 +84,16 @@ export function normalize(d: Partial<VaultData> | null | undefined, name: string
     maatregelen: d.maatregelen ?? [],
     opdrachten: d.opdrachten ?? [],
     studiewijzers: d.studiewijzers ?? [],
+    kolommen: d.kolommen ?? [],
+    cijfers: d.cijfers ?? {},
+    toetsen: d.toetsen ?? [],
+    toestemmingen: d.toestemmingen ?? [],
+    bronnen: d.bronnen ?? [],
+    activiteiten: d.activiteiten ?? [],
+    berichten: d.berichten ?? [],
+    mappen: d.mappen ?? [],
+    kwt: d.kwt ?? [],
+    logboek: d.logboek ?? [],
+    mededelingen: d.mededelingen ?? [],
   };
 }

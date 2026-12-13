@@ -30,7 +30,7 @@ export function PageHead({ title, crumb, actions, band, parent }: { title: strin
       <div>
         {crumb !== undefined && (
           <div className="crumbs">
-            <a href="#/agenda" aria-label="Agenda">
+            <a href="#/vandaag" aria-label="Vandaag">
               <Home size={18} />
             </a>
             <ChevronRight size={16} />

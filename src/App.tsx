@@ -1,15 +1,24 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { BookOpenText, CalendarCheck2, CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, CircleCheck, CircleUserRound, Cloud, CloudOff, GraduationCap, LogOut, Menu, MessagesSquare, Search, Settings as SettingsIcon } from 'lucide-react';
+import { BookOpenText, CalendarCheck2, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, CircleCheck, CircleHelp, CircleUserRound, ClipboardCheck, Clock3, Cloud, CloudOff, FileText, Flag, FolderOpen, GraduationCap, House, LogOut, Mail, Menu, MessagesSquare, School, Search, Shield, ShieldCheck } from 'lucide-react';
+import { HelpMenu } from './components/Help';
 import NeonGate from './components/NeonGate';
 import Zoeken from './components/Zoeken';
-import { go, useRoute } from './components/ui';
+import { go, Modal, useRoute } from './components/ui';
 import { openVerantwoordingen } from './lib/agenda';
 import { openMomenten } from './lib/terugkomers';
 import { syncRoosterIfStale } from './components/Rooster';
 import { NeonUser, signOut } from './lib/neon';
 import { emptyData } from './lib/seed';
-import { hasUnsaved, loadFromNeon, persistNow, setTestData, useData, useMaybeData, useSync, useUi } from './lib/store';
+import { hasUnsaved, loadFromNeon, persistNow, setTestData, toast, useData, useMaybeData, useSync, useUi } from './lib/store';
+import Activiteiten from './pages/Activiteiten';
 import Aanwezigheid from './pages/Aanwezigheid';
+import Berichten from './pages/Berichten';
+import Bronnen from './pages/Bronnen';
+import Cijfers from './pages/Cijfers';
+import Keuzewerktijd from './pages/Keuzewerktijd';
+import Toestemmingen from './pages/Toestemmingen';
+import Vandaag from './pages/Vandaag';
+import Verantwoorden from './pages/Verantwoorden';
 import Agenda from './pages/Agenda';
 import Elo from './pages/Elo';
 import Instellingen from './pages/Instellingen';
@@ -20,43 +29,75 @@ interface NavDef {
   label: string;
   href: string;
   icon: ReactNode;
-  el: () => ReactNode;
   sub?: { id: string; label: string; href: string }[];
 }
 
+const PAGINAS: Record<string, () => ReactNode> = {
+  vandaag: () => <Vandaag />,
+  leerlingen: () => <Leerlingen />,
+  agenda: () => <Agenda />,
+  verantwoorden: () => <Verantwoorden />,
+  aanwezigheid: () => <Aanwezigheid />,
+  keuzewerktijd: () => <Keuzewerktijd />,
+  cijfers: () => <Cijfers />,
+  toestemmingen: () => <Toestemmingen />,
+  elo: () => <Elo />,
+  bronnen: () => <Bronnen />,
+  activiteiten: () => <Activiteiten />,
+  berichten: () => <Berichten />,
+  instellingen: () => <Instellingen />,
+};
+
 const NAV: NavDef[] = [
-  { id: 'leerlingen', label: 'Leerlingen', href: 'leerlingen', icon: <GraduationCap size={21} />, el: () => <Leerlingen /> },
-  { id: 'agenda', label: 'Agenda', href: 'agenda', icon: <CalendarDays size={21} />, el: () => <Agenda /> },
+  { id: 'vandaag', label: 'Vandaag', href: 'vandaag', icon: <House size={21} /> },
+  { id: 'leerlingen', label: 'Leerlingen', href: 'leerlingen', icon: <GraduationCap size={21} /> },
+  { id: 'agenda', label: 'Agenda', href: 'agenda', icon: <CalendarDays size={21} /> },
   {
-    id: 'aanwezigheid',
-    label: 'Aanwezigheid',
-    href: 'agenda/verantwoorden',
+    id: 'verantwoorden',
+    label: 'Verantwoorden',
+    href: 'verantwoorden',
     icon: <CalendarCheck2 size={21} />,
-    el: () => <Aanwezigheid />,
     sub: [
-      { id: 'verantwoorden', label: 'Verantwoorden', href: 'agenda/verantwoorden' },
+      { id: 'verantwoordingen', label: 'Verantwoordingen', href: 'verantwoorden' },
       { id: 'terugkomers', label: 'Terugkomers', href: 'aanwezigheid/terugkomers' },
       { id: 'inzicht', label: 'Inzicht', href: 'aanwezigheid/inzicht' },
     ],
   },
+  { id: 'keuzewerktijd', label: 'Keuzewerktijd', href: 'keuzewerktijd', icon: <Clock3 size={21} /> },
+  {
+    id: 'cijfers',
+    label: 'Cijfers',
+    href: 'cijfers/invoer',
+    icon: <ChartColumn size={21} />,
+    sub: [
+      { id: 'toetsinvoer', label: 'Toetsinvoer', href: 'cijfers/toetsinvoer' },
+      { id: 'invoer', label: 'Invoer groep/vak', href: 'cijfers/invoer' },
+      { id: 'overzicht', label: 'Overzicht', href: 'cijfers/overzicht' },
+    ],
+  },
+  { id: 'toestemmingen', label: 'Toestemmingen', href: 'toestemmingen', icon: <ClipboardCheck size={21} /> },
   {
     id: 'elo',
     label: 'ELO',
     href: 'elo/opdrachten',
     icon: <BookOpenText size={21} />,
-    el: () => <Elo />,
     sub: [
-      { id: 'studiewijzers', label: 'Studiewijzers', href: 'elo/studiewijzers' },
+      { id: 'bronnen', label: 'Bronnen', href: 'bronnen' },
       { id: 'opdrachten', label: 'Opdrachten', href: 'elo/opdrachten' },
+      { id: 'studiewijzers', label: 'Studiewijzers', href: 'elo/studiewijzers' },
     ],
   },
-  { id: 'instellingen', label: 'Instellingen', href: 'instellingen', icon: <SettingsIcon size={21} />, el: () => <Instellingen /> },
+  { id: 'activiteiten', label: 'Activiteiten', href: 'activiteiten', icon: <Flag size={21} /> },
 ];
 
 const LEERLING_NAV = [
   { id: 'basis', label: 'Basisgegevens', icon: <CircleUserRound size={21} /> },
   { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={21} /> },
   { id: 'begeleiding', label: 'Begeleiding', icon: <MessagesSquare size={21} /> },
+  { id: 'opp', label: 'OPP', icon: <FileText size={21} /> },
+  { id: 'opleiding', label: 'Opleiding', icon: <School size={21} /> },
+  { id: 'resultaten', label: 'Resultaten', icon: <ChartColumn size={21} /> },
+  { id: 'portfolio', label: 'Portfolio', icon: <FolderOpen size={21} /> },
   { id: 'elo', label: 'ELO', icon: <BookOpenText size={21} /> },
 ];
 
@@ -69,19 +110,25 @@ function Shell() {
   const [uit, setUit] = useState<string | null>(null);
   const [zoeken, setZoeken] = useState(false);
   const [hoofdmenu, setHoofdmenu] = useState(false);
-  // Het overzicht hoort bij Aanwezigheid, één les verantwoorden bij Agenda.
+  const [help, setHelp] = useState(false);
+  const [beperkt, setBeperkt] = useState(() => localStorage.getItem('beperkt') === '1');
+  const [terugVraag, setTerugVraag] = useState(false);
   const overzicht = route[0] === 'agenda' && route[1] === 'verantwoorden' && !route[2];
-  const page = NAV.find((n) => n.id === route[0]) ?? NAV[1];
-  const activeId = overzicht ? 'aanwezigheid' : page.id;
-  const subId = overzicht ? 'verantwoorden' : route[1] ?? '';
+  const pageId = route[0] && PAGINAS[route[0]] ? route[0] : 'vandaag';
+  const activeId = overzicht || pageId === 'aanwezigheid' ? 'verantwoorden' : pageId === 'bronnen' ? 'elo' : pageId;
+  const subId = overzicht || pageId === 'verantwoorden' ? 'verantwoordingen' : pageId === 'bronnen' ? 'bronnen' : pageId === 'cijfers' ? route[1] ?? 'invoer' : route[1] ?? '';
   const leerling = route[0] === 'leerlingen' ? route[1] : undefined;
   const open = openVerantwoordingen(d).length + openMomenten(d).length;
+  const post = d.berichten.filter((b) => b.map === 'inbox' && !b.gelezen).length;
 
   useEffect(() => {
-    if (!route[0] || !NAV.some((n) => n.id === route[0])) go('agenda');
-    if (route[0] === 'verantwoorden') go('agenda/verantwoorden');
-    if (route[0] === 'aanwezigheid' && route[1] !== 'inzicht' && route[1] !== 'terugkomers') go('agenda/verantwoorden');
+    if (!route[0] || !PAGINAS[route[0]]) go('vandaag');
+    if (route[0] === 'aanwezigheid' && route[1] !== 'inzicht' && route[1] !== 'terugkomers') go('verantwoorden');
   }, [route]);
+
+  useEffect(() => {
+    localStorage.setItem('beperkt', beperkt ? '1' : '0');
+  }, [beperkt]);
 
   useEffect(() => {
     syncRoosterIfStale();
@@ -119,12 +166,23 @@ function Shell() {
         : 'Nog niet opgeslagen';
 
   return (
-    <div className={`shell ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
+    <div className={`shell ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''} ${beperkt ? 'beperkt' : ''}`}>
       <aside className="appbar">
         <button className="ab-btn ab-zoek" title="Zoeken" aria-label="Zoeken" onClick={() => setZoeken(true)}>
           <Search size={19} />
         </button>
+        <a className="ab-btn" href="#/berichten" title="Berichten" aria-label={post ? `Berichten, ${post} ongelezen` : 'Berichten'}>
+          <Mail size={19} />
+          {post > 0 && <span className="teller">{post}</span>}
+        </a>
+        <button className="ab-btn" title="Help" aria-label="Help" onClick={() => setHelp(true)}>
+          <CircleHelp size={19} />
+        </button>
         <div className="spacer" />
+        <button className="ab-btn" title={beperkt ? 'Beperkte modus staat aan' : 'Beperkte modus'} aria-label={beperkt ? 'Beperkte modus uitzetten' : 'Beperkte modus aanzetten'} aria-pressed={beperkt} onClick={() => (beperkt ? setTerugVraag(true) : (setBeperkt(true), toast('Beperkte modus staat aan', 'info')))}>
+          {beperkt ? <ShieldCheck size={19} /> : <Shield size={19} />}
+          {beperkt && <span className="stip" />}
+        </button>
         <span className="ab-btn" title={status} aria-label={status}>
           {sync.error ? <CloudOff size={19} /> : <Cloud size={19} />}
         </span>
@@ -142,7 +200,7 @@ function Shell() {
       </aside>
       <aside className="menu">
         <div className="logo">
-          <a className="wordmark" href="#/agenda">
+          <a className="wordmark" href="#/vandaag">
             Intranet<span className="dot">.</span>
           </a>
         </div>
@@ -171,13 +229,13 @@ function Shell() {
               >
                 {n.icon}
                 <span>{n.label}</span>
-                {n.id === 'aanwezigheid' && open > 0 && uit !== n.id ? <span className="count">{open}</span> : null}
+                {n.id === 'verantwoorden' && open > 0 && uit !== n.id ? <span className="count">{open}</span> : null}
                 {n.sub && (uit === n.id ? <ChevronUp className="pijl" size={19} /> : <ChevronRight className="pijl" size={19} />)}
               </a>
               {n.sub && uit === n.id && n.sub.map((x) => (
                 <a key={x.id} href={`#/${x.href}`} className={`nav-sub ${n.id === activeId && x.id === subId ? 'on' : ''}`}>
                   {x.label}
-                  {x.id === 'verantwoorden' && open > 0 ? <span className="count">{open}</span> : null}
+                  {x.id === 'verantwoordingen' && open > 0 ? <span className="count">{open}</span> : null}
                 </a>
               ))}
             </div>
@@ -195,7 +253,7 @@ function Shell() {
           <button className="burger" onClick={() => setDrawer(true)} aria-label="Menu">
             <Menu size={22} />
           </button>
-          <a className="wordmark" href="#/agenda">
+          <a className="wordmark" href="#/vandaag">
             Intranet<span className="dot">.</span>
           </a>
           <span style={{ flex: 1 }} />
@@ -204,11 +262,20 @@ function Shell() {
           </button>
         </div>
         {sync.error && <div className="sync-error">{sync.error}</div>}
-        <div className={`content page-enter page-${page.id}`} key={page.id}>
-          {page.el()}
+        <div className={`content page-enter page-${pageId}`} key={pageId}>
+          {PAGINAS[pageId]()}
         </div>
       </div>
       {zoeken && <Zoeken onClose={() => setZoeken(false)} />}
+      {help && <HelpMenu onClose={() => setHelp(false)} />}
+      {terugVraag && (
+        <Modal title="Volledige modus" onClose={() => setTerugVraag(false)} foot={<>
+          <button className="btn ghost" onClick={() => setTerugVraag(false)}>Annuleren</button>
+          <button className="btn primary" onClick={() => { setBeperkt(false); setTerugVraag(false); }}>Naar volledige modus</button>
+        </>}>
+          <p>Wil je terug naar de volledige modus? Foto’s en persoonlijke gegevens van leerlingen worden dan weer getoond. Controleer of je scherm niet gedeeld wordt.</p>
+        </Modal>
+      )}
     </div>
   );
 }

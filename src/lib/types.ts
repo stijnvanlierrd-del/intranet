@@ -93,6 +93,23 @@ export interface Leerling {
   address?: string;
   ouders?: Ouder[];
   aanvullend?: string;
+  studie?: string;
+  medisch?: string;
+  huisarts?: string;
+  zorg?: string;
+  vrijeInfo?: string;
+  vooropleiding?: string;
+  stage?: string;
+  opp?: Opp;
+  portfolio?: Record<'wie' | 'wat' | 'wil' | 'overig', string>;
+}
+
+export interface Opp {
+  algemeen: string;
+  analyse: string;
+  handelingsdeel: string;
+  status: 'concept' | 'gepubliceerd' | 'afgesloten';
+  gewijzigd: string;
 }
 
 export interface Ouder {
@@ -133,6 +150,145 @@ export interface Studiewijzer {
   subject: string;
   name: string;
   tekst: string;
+  van?: string;
+  tot?: string;
+  groepen?: string[];
+  onderdelen?: SwOnderdeel[];
+}
+
+export interface SwOnderdeel {
+  id: ID;
+  titel: string;
+  kleur: string;
+  inhoud: string;
+  zichtbaar: boolean;
+  van?: string;
+  tot?: string;
+}
+
+export interface CijferKolom {
+  id: ID;
+  groep: string;
+  vak: string;
+  kop: string;
+  naam: string;
+  omschrijving: string;
+  docentOmschrijving?: string;
+  weging: number;
+  periode: number;
+  pta: boolean;
+  afname?: string;
+  invoer?: string;
+  toetsId?: ID;
+}
+
+export interface CijferWaarde {
+  v: string;
+  telt?: boolean;
+  inhalen?: boolean;
+  vrij?: boolean;
+}
+
+export type Toetsvorm = 'Proefwerk' | 'Tentamen' | 'SO' | 'MO';
+
+export interface Toets {
+  id: ID;
+  titel: string;
+  vorm: Toetsvorm;
+  vak: string;
+  groep: string;
+  datum: string;
+  kolomId?: ID;
+  uitslagen: Record<ID, string>;
+  gepubliceerd?: string;
+  afgerond: boolean;
+}
+
+export interface Toestemming {
+  id: ID;
+  naam: string;
+  antwoorden: Record<ID, 'ja' | 'nee' | 'nvt'>;
+}
+
+export interface Bron {
+  id: ID;
+  parent: string;
+  naam: string;
+  soort: 'map' | 'bestand' | 'url';
+  url?: string;
+  data?: string;
+  type?: string;
+  grootte?: number;
+  verwijderdUit?: string;
+}
+
+export interface ActOnderdeel {
+  id: ID;
+  titel: string;
+  kleur: string;
+  max: number;
+  gewenst: number;
+  inhoud: string;
+  inschrijvingen: Record<ID, 'zelf' | 'verplicht'>;
+}
+
+export interface Activiteit {
+  id: ID;
+  titel: string;
+  inleiding: string;
+  zichtbaarVan: string;
+  zichtbaarTot: string;
+  inschrijfVan: string;
+  inschrijfTot: string;
+  min: number;
+  max: number;
+  deelnemers: ID[];
+  onderdelen: ActOnderdeel[];
+}
+
+export interface Bericht {
+  id: ID;
+  map: string;
+  van: string;
+  aan: string[];
+  cc: string[];
+  onderwerp: string;
+  inhoud: string;
+  datum: string;
+  gelezen: boolean;
+  prioriteit?: boolean;
+  bijlagen?: { naam: string; data: string }[];
+}
+
+export interface KwtUur {
+  id: ID;
+  date: string;
+  lesNr: number;
+  titel: string;
+  docent: string;
+  lokaal: string;
+  max: number;
+  inschrijvingen: Record<ID, 'zelf' | 'verplicht'>;
+}
+
+export interface LogItem {
+  id: ID;
+  leerlingId: ID;
+  datum: string;
+  categorie: string;
+  titel: string;
+  tekst: string;
+  auteur: string;
+  gelezen: boolean;
+}
+
+export interface Mededeling {
+  id: ID;
+  van: string;
+  titel: string;
+  tekst: string;
+  datum: string;
+  gelezen: boolean;
 }
 
 export type PersonRole = 'docent' | 'mentor' | 'klasgenoot' | 'ouder' | 'anders';
@@ -187,8 +343,12 @@ export interface Settings {
   geboren?: string;
   kenmerk?: string;
   photo?: string;
-  profiel?: Pick<Leerling, 'nr' | 'email' | 'phone' | 'address' | 'ouders' | 'aanvullend'>;
+  profiel?: Omit<Leerling, 'id' | 'name' | 'photo' | 'group' | 'birthday' | 'kenmerk'>;
   signalering?: Record<string, number>;
+  cijferAlles?: boolean;
+  doorsturen?: boolean;
+  mobiel?: string;
+  email?: string;
 }
 
 export interface VaultData {
@@ -205,4 +365,15 @@ export interface VaultData {
   maatregelen: Maatregel[];
   opdrachten: Opdracht[];
   studiewijzers: Studiewijzer[];
+  kolommen: CijferKolom[];
+  cijfers: Record<ID, Record<ID, CijferWaarde>>;
+  toetsen: Toets[];
+  toestemmingen: Toestemming[];
+  bronnen: Bron[];
+  activiteiten: Activiteit[];
+  berichten: Bericht[];
+  mappen: string[];
+  kwt: KwtUur[];
+  logboek: LogItem[];
+  mededelingen: Mededeling[];
 }
