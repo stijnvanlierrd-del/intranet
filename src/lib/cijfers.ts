@@ -42,3 +42,11 @@ export function volgendeKop(d: VaultData, groep: string, vak: string, voor = 'T'
   const n = d.kolommen.filter((k) => k.groep === groep && k.vak === vak && k.kop.startsWith(voor)).length + 1;
   return `${voor}${n}`;
 }
+
+/** Bij Grieks en Latijn is 5,0 het laagste cijfer: lager wordt afgerond naar 5,0. */
+export const MINIMUM_VAK = /grieks|latijn/i;
+export function ondergrens(d: VaultData, kolomId: string, v: string): string {
+  const k = d.kolommen.find((x) => x.id === kolomId);
+  const n = getal(v);
+  return k && MINIMUM_VAK.test(k.vak) && n !== null && n < 5 ? '5,0' : v;
+}
