@@ -147,6 +147,15 @@ export interface MxHistorie {
   reden: string;
 }
 
+export interface CijferJaar {
+  id: ID;
+  leerlingId: ID;
+  naam: string;
+  schooljaar: string;
+  kolommen: string[];
+  vakken: { vak: string; waarden: Record<string, string> }[];
+}
+
 export interface LesRegistratie {
   id: ID;
   leerlingId: ID;
@@ -469,6 +478,7 @@ export interface VaultData {
   absredenen: AbsReden[];
   meldingen: Verzuimmelding[];
   lesregistraties: LesRegistratie[];
+  cijferjaren: CijferJaar[];
   mxDefs: MxDef[];
   mx: MxInstellingen;
   mxLog: string[];

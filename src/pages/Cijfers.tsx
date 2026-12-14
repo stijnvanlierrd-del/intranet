@@ -3,7 +3,7 @@ import { Plus, Printer, RefreshCw } from 'lucide-react';
 import { Foto } from '../components/Presentie';
 import { afdruk, csv, excel, Keuzes, M6, Menu, Paneel, Rij, Rond, tabelHtml, Widget } from '../components/m6';
 import { download, Field, Modal, useRoute } from '../components/ui';
-import { gemiddelde, getal, kolommenVan, telt, toon, volgendeKop, waarde, ondergrens } from '../lib/cijfers';
+import { gemiddelde, getal, kolommenVan, telt, toon, volgendeKop, waarde } from '../lib/cijfers';
 import { fmtShort, today, uid } from '../lib/dates';
 import { leerlingen, sorteer } from '../lib/registraties';
 import { toast, update, useData } from '../lib/store';
@@ -235,9 +235,7 @@ function Invoer() {
                               toast(`${v} is geen geldig cijfer (1,0 tot en met 10,0).`, 'fout');
                               update((dd) => zetCijfer(dd, x.id, l.id, { v: '' }));
                             } else if (v && getal(v) !== null) {
-                              const af = ondergrens(d, x.id, toon(getal(v)));
-                              if (af !== toon(getal(v))) toast(`${toon(getal(v))} is afgerond naar 5,0, het minimum voor ${x.vak}.`, 'info');
-                              update((dd) => zetCijfer(dd, x.id, l.id, { v: af }));
+                              update((dd) => zetCijfer(dd, x.id, l.id, { v: toon(getal(v)) }));
                               setNet(sleutel);
                             }
                           }}
@@ -276,7 +274,7 @@ function Invoer() {
             const n = getal(nieuw.v);
             if (!nieuw.l) return toast('Kies een leerling.', 'fout');
             if (n === null) return toast('Vul een cijfer in van 1,0 tot en met 10,0.', 'fout');
-            update((dd) => zetCijfer(dd, nieuw.k, nieuw.l, { v: ondergrens(dd, nieuw.k, toon(n)), inhalen: false, vrij: false }));
+            update((dd) => zetCijfer(dd, nieuw.k, nieuw.l, { v: toon(n), inhalen: false, vrij: false }));
             setNet(`${nieuw.k}:${nieuw.l}`);
             setNieuw(null);
             toast('Cijfer toegevoegd');
@@ -294,10 +292,10 @@ function Invoer() {
           <button className="btn primary" onClick={() => {
             if (vul.soort === 'vullen') {
               if (getal(vul.waarde) === null) return toast('Vul een cijfer van 1,0 tot en met 10,0 in.', 'fout');
-              update((dd) => rows.forEach((l) => { if (!waarde(dd, kolom.id, l.id)?.v) zetCijfer(dd, kolom.id, l.id, { v: ondergrens(dd, kolom.id, toon(getal(vul.waarde))) }); }));
+              update((dd) => rows.forEach((l) => { if (!waarde(dd, kolom.id, l.id)?.v) zetCijfer(dd, kolom.id, l.id, { v: toon(getal(vul.waarde)) }); }));
             } else {
               if (!vul.bron) return toast('Kies een bronkolom.', 'fout');
-              update((dd) => rows.forEach((l) => { const w = waarde(dd, vul.bron, l.id); if (w) zetCijfer(dd, kolom.id, l.id, { ...w, v: ondergrens(dd, kolom.id, w.v) }); }));
+              update((dd) => rows.forEach((l) => { const w = waarde(dd, vul.bron, l.id); if (w) zetCijfer(dd, kolom.id, l.id, { ...w }); }));
             }
             toast('Kolom bijgewerkt');
             setVul(null);
@@ -340,7 +338,7 @@ function Toetsinvoer() {
         kid = k.id;
         t.kolomId = kid;
       }
-      for (const [lid, v] of Object.entries(t.uitslagen)) zetCijfer(dd, kid, lid, v === 'Inh' ? { inhalen: true, v: '' } : v === 'Vr' ? { vrij: true, v: '' } : { v: ondergrens(dd, kid, v), inhalen: false, vrij: false });
+      for (const [lid, v] of Object.entries(t.uitslagen)) zetCijfer(dd, kid, lid, v === 'Inh' ? { inhalen: true, v: '' } : v === 'Vr' ? { vrij: true, v: '' } : { v, inhalen: false, vrij: false });
       t.gepubliceerd = today();
       if (afronden) t.afgerond = true;
     });

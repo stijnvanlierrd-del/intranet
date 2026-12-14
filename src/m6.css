@@ -310,3 +310,19 @@
 .lr-code { flex: 0 0 40px; padding: 3px 0; border-radius: 999px; background: #e3f4ee; color: #2c6b57; font-size: 13px; font-style: normal; text-align: center; }
 .lr-wanneer { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
 .lr-wanneer em { padding: 0 6px; border-radius: 999px; background: #dceefe; color: #1d5fa8; font-size: 11px; font-style: normal; }
+
+/* Cijfers vorige schooljaren */
+.vj-wrap { overflow-x: auto; border: 1px solid #d6dbe0; }
+.vj-tabel { border-collapse: collapse; font-size: 14px; background: #fff; }
+.vj-tabel th, .vj-tabel td { border: 1px solid #dfe3e7; text-align: center; }
+.vj-tabel th { background: #f6f7f8; font-weight: 700; }
+.vj-tabel .vj-vak { min-width: 190px; padding: 0 12px; text-align: left; font-weight: 400; white-space: nowrap; }
+.vj-tabel th.vj-vak { vertical-align: bottom; padding-bottom: 10px; font-weight: 700; text-align: center; }
+.vj-per { height: 40px; }
+.vj-kop { height: 140px; width: 52px; min-width: 52px; vertical-align: bottom; padding-bottom: 10px; }
+.vj-kop span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); }
+.vj-tabel td { height: 52px; font-family: 'DM Mono', ui-monospace, monospace; }
+.vj-tabel .gem { background: #d9f3d6; }
+.vj-tabel td.leeg { background: repeating-linear-gradient(135deg, #fff 0 3px, #eceef0 3px 4px); }
+.vj-tabel td.vr { background: #ececec; color: #888; }
+.vj-tabel td.vj-vak { font-family: inherit; }

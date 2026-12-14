@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { download, Field, go, Modal, useRoute } from '../components/ui';
-import { gemiddelde, getal, kolommenVan, toon, waarde } from '../lib/cijfers';
+import { gemiddelde, getal, kolommenVan, MINIMUM_VAK, toon, waarde } from '../lib/cijfers';
 import { addDays, DAYS_SHORT, fmtDayMonth, fmtShort, isoWeek, MONTHS_SHORT, startOfWeek, today, uid } from '../lib/dates';
 import { periode, Periode, schuif } from '../lib/periode';
 import { tellingen, Telcode, vanVerantwoording, wijzigLeerling } from '../lib/registraties';
@@ -319,7 +319,7 @@ export function Opleiding({ l }: { l: Leerling }) {
 export function Resultaten({ l }: { l: Leerling }) {
   const d = useData();
   const route = useRoute();
-  const tab = route[3] === 'cijfers' ? 'cijfers' : 'laatste';
+  const tab = route[3] === 'cijfers' || route[3] === 'jaren' ? route[3] : 'laatste';
   const groep = l.group ?? 'Zonder groep';
   const mijn = d.kolommen.filter((k) => k.groep === groep);
   const laatste = mijn.map((k) => ({ k, w: waarde(d, k.id, l.id) })).filter((x) => x.w && (x.w.v || x.w.inhalen || x.w.vrij)).sort((a, b) => (b.k.invoer ?? '').localeCompare(a.k.invoer ?? '')).slice(0, 25);
@@ -327,8 +327,8 @@ export function Resultaten({ l }: { l: Leerling }) {
   const cel = (v: string) => { const n = getal(v); return <span style={{ fontFamily: "'DM Mono', monospace", color: n !== null && n < 5.5 ? '#d9363e' : undefined }}>{v}</span>; };
   return (
     <>
-      <Tabs tabs={[['laatste', 'Laatste cijfers'], ['cijfers', 'Cijfers']]} actief={tab} basis={`leerlingen/${l.id}/resultaten`} />
-      {tab === 'laatste' ? (
+      <Tabs tabs={[['laatste', 'Laatste cijfers'], ['cijfers', 'Cijfers'], ['jaren', 'Vorige schooljaren']]} actief={tab} basis={`leerlingen/${l.id}/resultaten`} />
+      {tab === 'jaren' ? <VorigeJaren l={l} /> : tab === 'laatste' ? (
         <Box title="Laatste cijfers">
           {laatste.length ? (
             <table className="mk-tabel">
@@ -353,6 +353,37 @@ export function Resultaten({ l }: { l: Leerling }) {
         </Box>
       )}
     </>
+  );
+}
+
+function VorigeJaren({ l }: { l: Leerling }) {
+  const d = useData();
+  const jaren = d.cijferjaren.filter((j) => j.leerlingId === l.id).sort((a, b) => b.schooljaar.localeCompare(a.schooljaar));
+  const [id, setId] = useState('');
+  const j = jaren.find((x) => x.id === id) ?? jaren[0];
+  if (!j) return <Box title="Vorige schooljaren"><p className="mk-leeg">Er zijn geen cijfers van vorige schooljaren.</p></Box>;
+  const periodes = [...new Set(j.kolommen.map((k) => (k.startsWith('9') ? 'EIND' : `P${k[0]}`)))];
+  const gem = (k: string) => /^\d9\d$/.test(k) || k.startsWith('9');
+  const kleur = (v: string) => { const n = getal(v); return n !== null && n < 5.5 ? '#d9363e' : undefined; };
+  return (
+    <Box title="Vorige schooljaren" acties={<select className="m6-in" aria-label="Schooljaar" value={j.id} onChange={(e) => setId(e.target.value)}>{jaren.map((x) => <option key={x.id} value={x.id}>{x.naam} ({x.schooljaar})</option>)}</select>}>
+      <div className="vj-wrap">
+        <table className="vj-tabel">
+          <thead>
+            <tr><th rowSpan={2} className="vj-vak">Vak</th>{periodes.map((p) => <th key={p} colSpan={j.kolommen.filter((k) => (k.startsWith('9') ? 'EIND' : `P${k[0]}`) === p).length} className="vj-per">{p}</th>)}</tr>
+            <tr>{j.kolommen.map((k) => <th key={k} className={`vj-kop ${gem(k) ? 'gem' : ''}`}><span>{k}</span></th>)}</tr>
+          </thead>
+          <tbody>
+            {j.vakken.map((v) => (
+              <tr key={v.vak}>
+                <td className="vj-vak">{v.vak}</td>
+                {j.kolommen.map((k) => { const w = v.waarden[k]; return <td key={k} className={`${gem(k) ? 'gem' : ''} ${w ? '' : 'leeg'} ${w === 'Vr' ? 'vr' : ''}`} style={{ color: w ? kleur(w) : undefined }}>{k.startsWith('9') && w && getal(w) !== null ? String(Math.round(MINIMUM_VAK.test(v.vak) ? Math.max(5, getal(w) ?? 0) : getal(w) ?? 0)) : w ?? ''}</td>; })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Box>
   );
 }
 

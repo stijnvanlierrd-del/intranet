@@ -31,7 +31,9 @@ export function gemiddelde(d: VaultData, kolommen: CijferKolom[], leerlingId: st
     som += c * k.weging;
     wt += k.weging;
   }
-  return wt ? Math.round((som / wt) * 10) / 10 : null;
+  if (!wt) return null;
+  const gem = Math.round((som / wt) * 10) / 10;
+  return kolommen.length && kolommen.every((k) => MINIMUM_VAK.test(k.vak)) ? Math.max(5, gem) : gem;
 }
 
 export function kolommenVan(d: VaultData, groep: string, vak: string): CijferKolom[] {
@@ -43,10 +45,5 @@ export function volgendeKop(d: VaultData, groep: string, vak: string, voor = 'T'
   return `${voor}${n}`;
 }
 
-/** Bij Grieks en Latijn is 5,0 het laagste cijfer: lager wordt afgerond naar 5,0. */
+/** Bij Grieks en Latijn is het eindcijfer minimaal 5,0; losse cijfers blijven zoals ze zijn. */
 export const MINIMUM_VAK = /grieks|latijn/i;
-export function ondergrens(d: VaultData, kolomId: string, v: string): string {
-  const k = d.kolommen.find((x) => x.id === kolomId);
-  const n = getal(v);
-  return k && MINIMUM_VAK.test(k.vak) && n !== null && n < 5 ? '5,0' : v;
-}
