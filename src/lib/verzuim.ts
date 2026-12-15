@@ -1,5 +1,5 @@
 import { diffDays, nowTime, today, weekday } from './dates';
-import { IK } from './registraties';
+import { IK, inAfspraak } from './registraties';
 import { AbsReden, Concept, LesRegistratie, Verzuimmelding, VaultData } from './types';
 
 export const ZIEK_KLEUR = '#2f7fe0';
@@ -51,7 +51,7 @@ export function vulMeldingen(d: VaultData, key: string, c: Concept): Concept {
   const t = lesTijd(d, key);
   if (!t) return c;
   for (const m of d.meldingen) {
-    if (!actief(m, t.date, t.start, t.end) || c.regs[m.leerlingId]?.length) continue;
+    if (!actief(m, t.date, t.start, t.end) || c.regs[m.leerlingId]?.length || !inAfspraak(d, key, m.leerlingId)) continue;
     const r = redenVanCode(d, m.reden);
     const reden = m.soort === 'ziek' ? 'Ziek' : r?.omschrijving ?? 'Afwezig';
     const ge = m.soort === 'ziek' || !!r?.geoorloofd;
@@ -70,7 +70,7 @@ export function pasToe(d: VaultData, m: Verzuimmelding): number {
   const ge = m.soort === 'ziek' || !!r?.geoorloofd;
   for (const v of Object.values(d.verantwoordingen)) {
     const t = lesTijd(d, v.key);
-    if (!t || !actief(m, t.date, t.start, t.end)) continue;
+    if (!t || !actief(m, t.date, t.start, t.end) || !inAfspraak(d, v.key, m.leerlingId)) continue;
     v.regs = { ...(v.regs ?? {}), [m.leerlingId]: ['AB'] };
     if (m.leerlingId === IK) {
       v.status = 'absent';

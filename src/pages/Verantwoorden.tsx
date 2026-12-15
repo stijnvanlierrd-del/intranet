@@ -5,7 +5,7 @@ import { Keuzes, M6, Paneel, Rij, Rond, Widget } from '../components/m6';
 import { go } from '../components/ui';
 import { occurrences, Occ, openVerantwoordingen } from '../lib/agenda';
 import { addDays, capital, fmtLong, fmtShort, shortTime, today } from '../lib/dates';
-import { CODES, concept, leerlingen, sorteer, verantwoord, vanVerantwoording, wijzigConcept, zetCode } from '../lib/registraties';
+import { CODES, concept, inAfspraak, leerlingen, sorteer, verantwoord, vanVerantwoording, wijzigConcept, zetCode } from '../lib/registraties';
 import { toast, update, useData } from '../lib/store';
 import { momentPad, openMomenten } from '../lib/terugkomers';
 import { Code, VaultData } from '../lib/types';
@@ -44,12 +44,12 @@ export default function Verantwoorden() {
   const [vraag, setVraag] = useState<Occ[] | null>(null);
   const lessen = occurrences(d, dag, dag, false).filter((o) => o.appt.isLesson && !o.cancelled).sort((a, b) => a.start.localeCompare(b.start));
   const alle = sorteer(leerlingen(d), 'achternaam');
-  const rows = alle.filter((l) => filter === 'alle' || lessen.some((o) => (regsVan(d, o.key).regs[l.id] ?? []).some((c) => c !== 'P')));
+  const rows = alle.filter((l) => lessen.some((o) => inAfspraak(d, o.key, l.id))).filter((l) => filter === 'alle' || lessen.some((o) => inAfspraak(d, o.key, l.id) && (regsVan(d, o.key).regs[l.id] ?? []).some((c) => c !== 'P')));
   const open = openVerantwoordingen(d);
   const les = sel && lessen.find((o) => o.key === sel.key);
   const persoon = sel && alle.find((l) => l.id === sel.id);
   const selCodes = sel ? regsVan(d, sel.key).regs[sel.id] ?? [] : [];
-  const doelen = vinkjes.length ? vinkjes : sel ? [sel.id] : [];
+  const doelen = (vinkjes.length ? vinkjes : sel ? [sel.id] : []).filter((id) => sel && inAfspraak(d, sel.key, id));
 
   const paneel = (
     <Paneel tabs={[['weergave', 'weergave'], ['details', 'details']]} tab={tab} onTab={setTab}>
@@ -73,7 +73,7 @@ export default function Verantwoorden() {
         <>
           <Widget titel={`${les.appt.title}`}>
             <Rij label="Tijdstip">{les.lesLabel ? `${les.lesLabel}e uur, ` : ''}{shortTime(les.start)} - {shortTime(les.end)}</Rij>
-            <Rij label="Leerling">{vinkjes.length > 1 ? `${vinkjes.length} leerlingen geselecteerd` : persoon.name}</Rij>
+            <Rij label="Leerling">{doelen.length > 1 ? `${doelen.length} leerlingen geselecteerd` : persoon.name}</Rij>
             <Rij label="Status">{d.verantwoordingen[les.key] ? 'Verantwoord' : 'Nog niet verantwoord'}</Rij>
           </Widget>
           <Widget titel="Nieuwe registratie">
@@ -133,6 +133,7 @@ export default function Verantwoorden() {
                   <td className="vink"><input type="checkbox" aria-label={`${l.name} kiezen`} checked={vinkjes.includes(l.id)} onChange={(e) => setVinkjes(e.target.checked ? [...vinkjes, l.id] : vinkjes.filter((x) => x !== l.id))} /></td>
                   <td><span className="m6-persoon"><Foto name={l.name} photo={l.photo} /><span>{l.name}<small>{l.group ?? ''}</small></span></span></td>
                   {lessen.map((o) => {
+                    if (!inAfspraak(d, o.key, l.id)) return <td key={o.key} />;
                     const codes = regsVan(d, o.key).regs[l.id] ?? [];
                     const klaar = !!d.verantwoordingen[o.key];
                     const tekst = codes.length ? CODES.filter((c) => codes.includes(c.code)).map((c) => c.lang).join(', ') : klaar ? 'Present' : 'Geen registratie';

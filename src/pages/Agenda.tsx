@@ -529,6 +529,7 @@ function LessonPopover({ occ: o, rect, onClose, onExpand }: { occ: Occ; rect: DO
           {persons.map((p) => (
             <span key={p.id} className="pop-chip"><User size={13} /> {p.name}</span>
           ))}
+          {o.appt.klassen?.map((k) => <span key={k} className="pop-chip"><Users size={13} /> Klas {k}</span>)}
           {o.cal && <span className="pop-chip"><Users size={13} /> {o.cal.name}</span>}
         </div>
         {o.cancelled && (

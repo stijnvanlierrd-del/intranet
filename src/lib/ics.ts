@@ -120,7 +120,7 @@ export function mergeRooster(old: Appointment[], fresh: Appointment[], keep: (a:
   const merged = fresh.map((a) => {
     const o = prev.get(a.id);
     if (!o) return a;
-    return { ...a, cancelledDates: [...new Set([...a.cancelledDates, ...o.cancelledDates])], personIds: o.personIds, note: o.note ?? a.note };
+    return { ...a, cancelledDates: [...new Set([...a.cancelledDates, ...o.cancelledDates])], personIds: o.personIds, klassen: o.klassen, note: o.note ?? a.note };
   });
   const kept = [...prev.values()].filter((a) => !freshIds.has(a.id) && (a.cancelledDates.length > 0 || keep(a)));
   return [...kept, ...merged];

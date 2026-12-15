@@ -326,3 +326,7 @@
 .vj-tabel td.leeg { background: repeating-linear-gradient(135deg, #fff 0 3px, #eceef0 3px 4px); }
 .vj-tabel td.vr { background: #ececec; color: #888; }
 .vj-tabel td.vj-vak { font-family: inherit; }
+
+.klas-keuze { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 11px; border: 1px solid #b9c3ce; border-radius: 999px; background: #fff; color: #333; font: inherit; font-size: 12.5px; cursor: pointer; }
+.klas-keuze:hover { background: #eef4fb; }
+.klas-keuze.on { border-color: #2d6bc4; background: #2d6bc4; color: #fff; }

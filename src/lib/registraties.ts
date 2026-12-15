@@ -1,6 +1,6 @@
 import { vulMeldingen } from './verzuim';
 import { Occ } from './agenda';
-import { Code, Concept, Leerling, PresenceStatus, Reden, VaultData, Verantwoording } from './types';
+import { Appointment, Code, Concept, Leerling, PresenceStatus, Reden, VaultData, Verantwoording } from './types';
 
 export const IK = 'ik';
 
@@ -32,6 +32,23 @@ export function leerlingen(d: VaultData): Leerling[] {
     { ...s.profiel, id: IK, name: s.name || 'Ik', photo: s.photo, group: s.klas, birthday: s.geboren, kenmerk: s.kenmerk },
     ...d.persons.filter((p) => p.role === 'klasgenoot'),
   ];
+}
+
+export const alleKlassen = (d: VaultData) => [...new Set(leerlingen(d).map((l) => l.group).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b, 'nl', { numeric: true }));
+
+/** De leerlingen uit de gekoppelde klassen; zonder koppeling iedereen. */
+export const leerlingenVan = (d: VaultData, klassen?: string[]) => leerlingen(d).filter((l) => !klassen?.length || (!!l.group && klassen.includes(l.group)));
+
+export function inAfspraak(d: VaultData, key: string, leerlingId: string): boolean {
+  const a = d.appointments.find((x) => x.id === key.slice(0, key.lastIndexOf('@')));
+  return !a?.klassen?.length || leerlingenVan(d, a.klassen).some((l) => l.id === leerlingId);
+}
+
+/** Latere losse afspraken met dezelfde naam. */
+export const volgende = (d: VaultData, o: Occ): Appointment[] => d.appointments.filter((a) => a.id !== o.appt.id && a.title === o.appt.title && a.date >= o.date);
+
+export function koppelVolgende(d: VaultData, o: Occ, klassen: string[]): void {
+  for (const a of volgende(d, o)) a.klassen = klassen.length ? [...klassen] : undefined;
 }
 
 export function splitNaam(name: string): [string, string] {
@@ -128,8 +145,11 @@ export function wijzigConcept(d: VaultData, key: string, fn: (c: Concept) => voi
 export function verantwoord(d: VaultData, o: Occ): void {
   const c = concept(d, o.key);
   const regs = { ...c.regs };
-  for (const l of leerlingen(d)) if (!heeftAanwezigheid(regs[l.id])) regs[l.id] = zetCode(regs[l.id], 'P', true);
-  const ik = regs[IK];
+  for (const l of leerlingen(d)) {
+    if (!inAfspraak(d, o.key, l.id)) delete regs[l.id];
+    else if (!heeftAanwezigheid(regs[l.id])) regs[l.id] = zetCode(regs[l.id], 'P', true);
+  }
+  const ik = regs[IK] ?? [];
   const status: PresenceStatus = ik.includes('AB') || ik.includes('VR') ? 'absent' : ik.includes('TL') ? 'te laat' : ik.includes('UI') ? 'uitgestuurd' : 'aanwezig';
   const reden = status === 'aanwezig' ? '' : ik.includes('VR') ? 'Vrijstelling' : c.reden;
   d.verantwoordingen[o.key] = {

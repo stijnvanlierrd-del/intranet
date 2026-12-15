@@ -1,12 +1,13 @@
 import { ReactNode, useState } from 'react';
 import { ArrowUpAZ, Ban, Camera, Check, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, ChevronUp, CircleAlert, CircleCheck, CircleHelp, Printer, RefreshCw, Trash2, UserRound, Video, X } from 'lucide-react';
 import LessonItems from '../components/LessonItems';
+import { AfspraakKlassen } from '../components/Klassen';
 import WieIsWie from '../components/WieIsWie';
 import { BevestigVerantwoorden, Foto, pasfoto } from '../components/Presentie';
 import { Card, Empty, Field, go, Modal, PageHead, useTitel } from '../components/ui';
 import { Occ, occurrences, openVerantwoordingen, setCancelled } from '../lib/agenda';
 import { addDays, capital, DAYS_SHORT, fmtLong, MONTHS_SHORT, parseIso, schoolYearStart, shortTime, today, uid, weekday } from '../lib/dates';
-import { CODES, concept, heeftAanwezigheid, tellingen, IK, leerlingen, REDENEN, redenVan, sorteer, splitNaam, vanVerantwoording, verantwoord, verwijderLeerling, wijzigConcept, wijzigLeerling, zetCode, zetReden } from '../lib/registraties';
+import { CODES, concept, heeftAanwezigheid, tellingen, IK, leerlingen, leerlingenVan, REDENEN, redenVan, sorteer, splitNaam, vanVerantwoording, verantwoord, verwijderLeerling, wijzigConcept, wijzigLeerling, zetCode, zetReden } from '../lib/registraties';
 import { getUser, hasUnsaved, loadFromNeon, persistNow, toast, update, useData } from '../lib/store';
 import { Code, Leerling } from '../lib/types';
 import { vakcode } from '../lib/vakken';
@@ -170,9 +171,9 @@ export function FotoKiezer({ l }: { l: Leerling }) {
   );
 }
 
-export function LeerlingenBeheer({ rows }: { rows: Leerling[] }) {
+export function LeerlingenBeheer({ rows, groep = '' }: { rows: Leerling[]; groep?: string }) {
   const [namen, setNamen] = useState('');
-  const [klas, setKlas] = useState('');
+  const [klas, setKlas] = useState(groep);
   const add = () => {
     const xs = namen.split(/[\n;]/).map((x) => x.trim()).filter(Boolean);
     if (!xs.length) return toast('Vul minstens één naam in.', 'fout');
@@ -200,7 +201,7 @@ export function LeerlingenBeheer({ rows }: { rows: Leerling[] }) {
             {rows.map((l) => (
               <tr key={l.id}>
                 <td><div className="vw-naam"><Foto name={l.name} photo={l.photo} /><input aria-label="Naam" value={l.name} onChange={(e) => update((dd) => wijzigLeerling(dd, l.id, { name: e.target.value }))} /></div></td>
-                <td><input aria-label={`Groep van ${l.name}`} value={l.group ?? ''} onChange={(e) => update((dd) => wijzigLeerling(dd, l.id, { group: e.target.value || undefined }))} /></td>
+                <td><input aria-label={`Groep van ${l.name}`} key={l.group ?? ''} defaultValue={l.group ?? ''} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} onBlur={(e) => { const g = e.target.value.trim() || undefined; if (g !== l.group) update((dd) => wijzigLeerling(dd, l.id, { group: g })); }} /></td>
                 <td><input type="date" aria-label={`Geboortedatum van ${l.name}`} value={l.birthday ?? ''} onChange={(e) => update((dd) => wijzigLeerling(dd, l.id, { birthday: e.target.value || undefined }))} /></td>
                 <td><FotoKiezer l={l} /></td>
                 <td className="vw-rijacties">
@@ -290,16 +291,17 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
   }
 
   const sort = d.settings.presentieSort ?? 'achternaam';
-  const rows = sorteer(leerlingen(d), sort);
+  const klassen = o.appt.klassen ?? [];
+  const rows = sorteer(leerlingenVan(d, klassen), sort);
   const c = concept(d, o.key);
   const codes = (id: string): Code[] => c.regs[id] ?? [];
   const gedaan = d.verantwoordingen[o.key];
   const gewijzigd = !!d.concepten[o.key];
-  const kop = `${lesKop(o)}${d.settings.klas ? ` – ${d.settings.klas}` : ''}`;
+  const kop = `${lesKop(o)}${klassen.length || d.settings.klas ? ` – ${klassen.join(', ') || d.settings.klas}` : ''}`;
   const lessen = buurt.filter((x) => !x.cancelled || x.key === o.key);
   const at = lessen.findIndex((x) => x.key === o.key);
   const jarig = rows.filter((l) => l.birthday?.slice(5) === o.date.slice(5));
-  const persoon = rows.find((l) => l.id === focus) ?? rows[0];
+  const persoon = rows.find((l) => l.id === focus) ?? rows[0] ?? leerlingen(d)[0];
   const leeftijd = (l: Leerling) => (l.birthday ? Number(o.date.slice(0, 4)) - Number(l.birthday.slice(0, 4)) : undefined);
   const jaarStart = schoolYearStart(o.date);
   const vakVan = (s: string) => vakcode(s);
@@ -475,7 +477,8 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
                   </table>
                 </div>
               )}
-              {(tab === 'fotoboek' || tab === 'lijst') && rows.length === 1 && (
+              {(tab === 'fotoboek' || tab === 'lijst') && !rows.length && <p className="vw-leeg">Er zitten geen leerlingen in {klassen.join(', ')}.</p>}
+              {(tab === 'fotoboek' || tab === 'lijst') && rows.length === 1 && !klassen.length && (
                 <p className="vw-leeg">Je klas staat er nog niet in. <button className="linkbtn" onClick={() => setSub('leerlingen')}>Leerlingen toevoegen</button></p>
               )}
               {tab === 'huiswerk' && <div className="vw-in"><LessonItems key="hw" occ={o} kinds={['huiswerk', 'toets', 'so', 'mondeling']} /></div>}
@@ -491,7 +494,7 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
               {tab === 'hulp' && <Hulpmiddelen rows={rows.filter((l) => !codes(l.id).some((x) => x === 'AB' || x === 'VR'))} />}
             </>
           )}
-          {sub === 'leerlingen' && <LeerlingenBeheer rows={rows} />}
+          {sub === 'leerlingen' && <LeerlingenBeheer key={klassen.join()} rows={rows} groep={klassen[0]} />}
           {sub === 'registraties' && <Registraties rows={rows} />}
         </div>
 
@@ -502,7 +505,7 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
               <button className={paneelTab === 'details' ? 'on' : ''} onClick={() => setPaneelTab('details')}>details</button>
               <button className="dicht" aria-label="Paneel inklappen" onClick={() => setPaneel(false)}><ChevronsRight size={17} /></button>
             </div>
-            {paneelTab === 'weergave' ? (
+            {paneelTab === 'weergave' || !rows.length ? (
               <>
                 <Blok title="Deze les" vast>
                   <dl>
@@ -514,6 +517,9 @@ export default function LesVerantwoorden({ occKey }: { occKey: string }) {
                     <button disabled={at <= 0} onClick={() => go(pad(lessen[at - 1].key))}>vorige</button>
                     <button disabled={at >= lessen.length - 1} onClick={() => go(pad(lessen[at + 1].key))}>volgende</button>
                   </div>
+                </Blok>
+                <Blok title="Klassen" vast>
+                  <div className="vw-blok-in"><AfspraakKlassen o={o} onWijzig={() => setSel([])} /></div>
                 </Blok>
                 <Blok title="Leerlingen sorteren">
                   {(['achternaam', 'voornaam'] as const).map((s) => (

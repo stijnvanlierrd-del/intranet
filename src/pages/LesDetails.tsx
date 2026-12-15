@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ChevronUp, Clock, MapPin, Maximize2, Minimiz
 import { Empty, go, PageHead } from '../components/ui';
 import { itemsFor, Occ, occurrences } from '../lib/agenda';
 import LessonItems from '../components/LessonItems';
+import { AfspraakKlassen } from '../components/Klassen';
 import { addDays, DAYS_LONG, DAYS_SHORT, fmtLong, MONTHS, parseIso, shortTime, today, weekday } from '../lib/dates';
 import { toast, update, useData } from '../lib/store';
 import '../cijfers.css';
@@ -127,6 +128,10 @@ export default function LesDetails({ occKey }: { occKey: string }) {
               <span className={o.appt.note ? '' : 'tile-title-empty'}>Informatie</span>
             </header>
             {o.appt.note && <div className="les-text">{o.appt.note}</div>}
+          </section>
+          <section className="les-box">
+            <header><span>Klassen</span></header>
+            <div style={{ padding: 16 }}><AfspraakKlassen o={o} /></div>
           </section>
           {o.appt.isLesson && !o.cancelled && (
             <section className="les-box">

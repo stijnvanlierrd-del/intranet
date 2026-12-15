@@ -7,15 +7,16 @@ import { toast, update, useData } from '../lib/store';
 import { Appointment, PersonRole, Repeat, REPEAT_LABEL } from '../lib/types';
 import { Field, go, Modal, TimeInput, WriteArea } from './ui';
 import LessonItems from './LessonItems';
+import { KlasKiezer, KlasLeerlingen } from './Klassen';
 
-export function PersonPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
+export function PersonPicker({ value, onChange, klassen }: { value: string[]; onChange: (ids: string[]) => void; klassen?: string[] }) {
   const d = useData();
   const [name, setName] = useState('');
   const [role, setRole] = useState<PersonRole>('docent');
   return (
     <div>
       <div className="row" style={{ gap: 6 }}>
-        {d.persons.map((p) => {
+        {d.persons.filter((p) => p.role !== 'klasgenoot' || !klassen?.length || value.includes(p.id) || (!!p.group && klassen.includes(p.group))).map((p) => {
           const on = value.includes(p.id);
           return (
             <button
@@ -200,8 +201,13 @@ export default function EventModal({ occ, newAt, onClose }: { occ?: Occ; newAt?:
               </label>
             </Field>
           </div>
+          <div className="field">
+            <span>Klassen</span>
+            <KlasKiezer value={a.klassen ?? []} onChange={(k) => set({ klassen: k.length ? k : undefined })} />
+            <div style={{ marginTop: 8 }}><KlasLeerlingen klassen={a.klassen} /></div>
+          </div>
           <Field label="Personen">
-            <PersonPicker value={a.personIds} onChange={(ids) => set({ personIds: ids })} />
+            <PersonPicker klassen={a.klassen} value={a.personIds} onChange={(ids) => set({ personIds: ids })} />
           </Field>
           <Field label="Notitie">
             <WriteArea value={a.note ?? ''} onChange={(t) => set({ note: t })} rows={2} />

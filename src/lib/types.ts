@@ -37,6 +37,8 @@ export interface Appointment {
   repeatUntil?: string;
   cancelledDates: string[];
   personIds: ID[];
+  /** Gekoppelde klassen; leeg betekent: alle leerlingen. */
+  klassen?: string[];
   note?: string;
 }
 

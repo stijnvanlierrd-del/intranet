@@ -5,7 +5,7 @@ import { Empty, Field, go, PageHead, useRoute } from '../components/ui';
 import { occurrences } from '../lib/agenda';
 import { addDays, capital, DAYS_LONG, fmtDayMonth, fmtLong, shortTime, startOfWeek, today, uid, weekday } from '../lib/dates';
 import { periode, schuif } from '../lib/periode';
-import { CODES, leerlingen, sorteer, vanVerantwoording, verwijderLeerling, wijzigLeerling } from '../lib/registraties';
+import { inAfspraak, CODES, leerlingen, sorteer, vanVerantwoording, verwijderLeerling, wijzigLeerling } from '../lib/registraties';
 import { toast, update, useData } from '../lib/store';
 import { Leerling, Ouder } from '../lib/types';
 import { LeerlingElo } from './Elo';
@@ -231,7 +231,7 @@ function LesAgenda({ l }: { l: Leerling }) {
   const [dag, setDag] = useState(today());
   const van = startOfWeek(dag);
   const p = periode('week', dag);
-  const lessen = occurrences(d, van, addDays(van, 6), false).filter((o) => o.appt.isLesson);
+  const lessen = occurrences(d, van, addDays(van, 6), false).filter((o) => o.appt.isLesson && inAfspraak(d, o.key, l.id));
   const dagen = [...new Set(lessen.map((o) => o.date))];
   return (
     <>

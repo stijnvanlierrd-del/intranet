@@ -7,7 +7,7 @@ import { occurrences } from '../lib/agenda';
 import { addDays, fmtLong, fromMin, MONTHS_SHORT, parseIso, today, toMin, uid } from '../lib/dates';
 import { BERICHT_SOORTEN, berichtTekst, defsVoor, geschiedenis, inplannen, intrekken, isOpenMx, MX_TYPES, standaardBericht, statusVan, studiesVan, telling, typeNaam, zoekMoment } from '../lib/mx';
 import { periode, Periode, schuif } from '../lib/periode';
-import { IK, leerlingen, sorteer } from '../lib/registraties';
+import { inAfspraak, IK, leerlingen, sorteer } from '../lib/registraties';
 import { toast, update, useData } from '../lib/store';
 import { AbsReden, Leerling, Maatregel, MxBerichtTekst, MxDef, MxInstellingen, VaultData } from '../lib/types';
 import { meldingOp } from '../lib/verzuim';
@@ -20,7 +20,7 @@ const momentKort = (m: { date: string; start: string; end: string }) => (m.date 
 
 function LeerlingAgenda({ d, l, dag, setDag, keuze }: { d: VaultData; l: Leerling; dag: string; setDag: (s: string) => void; keuze?: { start: string; end: string } }) {
   const items: { start: string; end: string; titel: string; soort: string }[] = [
-    ...(l.id === IK ? occurrences(d, dag, dag).filter((o) => !o.cancelled).map((o) => ({ start: o.start, end: o.end, titel: o.appt.title, soort: 'les' })) : []),
+    ...(l.id === IK ? occurrences(d, dag, dag).filter((o) => !o.cancelled && inAfspraak(d, o.key, l.id)).map((o) => ({ start: o.start, end: o.end, titel: o.appt.title, soort: 'les' })) : []),
     ...d.maatregelen.filter((m) => m.leerlingId === l.id && m.date === dag && statusVan(m) === 'gepland').map((m) => ({ start: m.start, end: m.end, titel: m.soort, soort: 'mx' })),
     ...d.meldingen.filter((m) => m.leerlingId === l.id && meldingOp(d, l.id, dag, '00:00', '23:59')?.id === m.id).map((m) => ({ start: m.vanTijd, end: m.totTijd ?? '23:59', titel: m.soort === 'ziek' ? 'Ziek gemeld' : 'Afwezig gemeld', soort: 'melding' })),
   ].sort((a, b) => a.start.localeCompare(b.start));
